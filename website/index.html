@@ -566,7 +566,8 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-case-in{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:clamp(28px,6vw,96px); align-items:start}
 .vx-eyebrow{margin:0 0 18px; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; opacity:.6}
 .vx-quote{margin:0; font-family:var(--f-head); font-weight:600; font-size:clamp(30px,3.8vw,56px); line-height:1.02; letter-spacing:-.03em; text-wrap:balance; color:var(--vm)}
-.vx-case-txt p{margin:0 0 18px; font-size:clamp(16px,1.35vw,19px); line-height:1.6; max-width:38em}
+.vx-case-txt p,.vx-character-copy{font-size:clamp(16px,1.35vw,19px); line-height:1.6}
+.vx-case-txt p{margin:0 0 18px; max-width:38em}
 .vx-case-txt p:first-child::first-line{font-weight:600}
 @media (max-width:820px){.vx-case-in{grid-template-columns:minmax(0,1fr)}}
 .vx-umb{margin-bottom:clamp(56px,7vw,100px); padding-bottom:clamp(48px,6vw,88px); border-bottom:1px solid rgba(40,15,32,.18)}
@@ -598,7 +599,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-film video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000}
 .vx-t.full.vx-character-design{aspect-ratio:auto; min-height:145vh; overflow:visible; background:var(--vl); color:var(--vd)}
 .vx-character-layout{position:sticky; top:calc(var(--topH) + env(safe-area-inset-top,0px)); min-height:min(80vh,730px); display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:clamp(12px,3vw,48px); align-items:center; padding:clamp(20px,4vw,64px)}
-.vx-character-layout .vx-small{max-width:40ch; line-height:1.6}
+.vx-character-copy{margin:22px 0 0; max-width:40ch}
 .vx-character-art{display:block; width:min(100%,820px,76vh); justify-self:center; aspect-ratio:24/23; object-fit:contain; transform:translateY(var(--character-y,0px))}
 @media (max-width:640px){.vx-character-layout{grid-template-columns:1fr; min-height:0}.vx-character-art{width:min(100%,48vh)}}
 @media (prefers-reduced-motion:reduce){.vx-t.full.vx-character-design{min-height:0}.vx-character-layout{position:static}}
@@ -1480,7 +1481,7 @@ function renderVisual(p, next){
         <ul>${items.map((d, i) => `<li${i === hl ? ' class="on"' : ''}>${d}</li>`).join('')}</ul><p class="vx-small">${caption}</p></div>`; return flip ? panel + imgT(img) : imgT(img) + panel; },
     characterDesign: () => `<section class="vx-t full vx-character-design"><div class="vx-character-layout">
       <div><h2 class="vx-state">Meet Sally and Sammy</h2>
-        <p class="vx-small">One wrong turn and Sally and Sammy are lost in Yummo World. To find their way home, they set off on four adventures. Each has its own game, where they discover the vitamins hiding in fruit and vegetables and learn how those vitamins help their bodies.</p></div>
+        <p class="vx-character-copy">One wrong turn and Sally and Sammy are lost in Yummo World. To find their way home, they set off on four adventures. Each has its own game, where they discover the vitamins hiding in fruit and vegetables and learn how those vitamins help their bodies.</p></div>
       <video class="vx-character-art" muted playsinline preload="auto" poster="kids/outline-to-colour-poster.webp" aria-label="Sammy and Sally progress from construction lines to finished colour illustrations"></video>
     </div></section>`,
     tri: (items, label, bg) => `<section class="vx-t full vx-tri" style="background:${bg || 'var(--vd)'}">${lbl(label, tag)}
