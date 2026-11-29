@@ -65,6 +65,9 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .screen.openable{cursor:zoom-in}
 @supports (aspect-ratio:1){ .screen{height:auto} }
 .screen canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.clip-vid{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; pointer-events:none; transition:opacity .45s ease; background:transparent}
+.screen.playing-clip #clipVid.live,.screen.loop-cover #coverVid.live{opacity:1}
+.clip-vid{transition:opacity .2s linear}
 .ov{position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:clamp(12px,2.4vw,28px); pointer-events:none}
 .ov > *{pointer-events:auto}
 .ov-top{display:flex; justify-content:space-between; gap:12px; font-size:11px; color:var(--ph-ink)}
@@ -230,7 +233,36 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .next{display:block; width:100%; text-align:left; border-top:1px solid var(--line); padding-block:36px 72px}
 .next .v-title{font-size:clamp(32px,5vw,64px); color:var(--muted); transition:color .2s}
 .next:hover .v-title{color:var(--fg)}
-.flip-ghost{position:fixed; z-index:59; background:var(--ph); pointer-events:none}
+.flip-ghost{position:fixed; z-index:61; background:var(--ph); pointer-events:none; will-change:left,top,width,height; box-shadow:0 30px 80px rgba(0,0,0,.45)}
+/* scroll reveals: tiles never go empty; image tiles show their colour, then the picture wipes up into it */
+.vx-img:not(.fit){background:var(--vm)}
+.vx-loop video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+.vx-img img{opacity:0; transition:opacity .6s ease}
+.vx-img img.ld{opacity:1}
+.vx-img.rv img{opacity:0 !important; transform:scale(1.1); transition:opacity 1.1s cubic-bezier(.4,0,.2,1), transform 1.8s cubic-bezier(.16,1,.3,1)}
+.vx-img.rv.in img.ld{opacity:1 !important; transform:scale(1)}
+.vx-img.rv.sl img{transform:translateX(-6%) scale(1.06)} .vx-img.rv.sr img{transform:translateX(6%) scale(1.06)}
+.vx-img.rv.in.sl img.ld,.vx-img.rv.in.sr img.ld{transform:none}
+.vx-img.rv.in:hover img{transform:scale(1.04)}
+.vx-t.rv:not(.vx-img) > :not(.vx-lbl){opacity:0; transform:translateY(34px); transition:opacity .8s ease, transform 1s cubic-bezier(.2,.7,.2,1)}
+.vx-t.rv.in:not(.vx-img) > :not(.vx-lbl){opacity:1; transform:none}
+.vx-t.rv.in > :nth-child(3){transition-delay:.12s} .vx-t.rv.in > :nth-child(4){transition-delay:.24s} .vx-t.rv.in > :nth-child(5){transition-delay:.36s} .vx-t.rv.in > :nth-child(6){transition-delay:.48s}
+.vx-lbl{transition:opacity .6s ease .2s}
+.vx-t.rv .vx-lbl{opacity:0} .vx-t.rv.in .vx-lbl{opacity:.78}
+.vx-tri.rv figure{opacity:0; transform:translateY(40px); transition:opacity .8s ease, transform 1s cubic-bezier(.2,.7,.2,1)}
+.vx-tri.rv.in figure{opacity:1; transform:none}
+.vx-tri.rv.in figure:nth-child(2){transition-delay:.14s} .vx-tri.rv.in figure:nth-child(3){transition-delay:.28s}
+.vx-tri.rv .vx-tri-in{opacity:1 !important; transform:none !important}
+.vx-sw > div{transform-origin:bottom}
+.vx-pal.rv .vx-sw > div{transform:none !important; transition:none !important}
+.vx-pal.rv > *{opacity:1 !important; transform:none !important; transition:none !important}
+.vx-pal.rv.in .vx-sw > div{transform:none}
+.vx-pal.rv.in .vx-sw > div:nth-child(2){transition-delay:.08s} .vx-pal.rv.in .vx-sw > div:nth-child(3){transition-delay:.16s} .vx-pal.rv.in .vx-sw > div:nth-child(4){transition-delay:.24s} .vx-pal.rv.in .vx-sw > div:nth-child(5){transition-delay:.32s}
+.vx-list.rv li{opacity:0; transform:translateX(-30px); transition:opacity .7s ease, transform .9s cubic-bezier(.2,.7,.2,1)}
+.vx-list.rv.in li{transform:none; opacity:.32} .vx-list.rv.in li.on{opacity:1}
+.vx-list.rv.in li:nth-child(2){transition-delay:.08s} .vx-list.rv.in li:nth-child(3){transition-delay:.16s} .vx-list.rv.in li:nth-child(4){transition-delay:.24s} .vx-list.rv.in li:nth-child(5){transition-delay:.32s}
+.vx-list.rv ul{opacity:1 !important; transform:none !important}
+@media (prefers-reduced-motion:reduce){.vx-t.rv *,.vx-img.rv img{transition:none !important; clip-path:none !important; transform:none !important; opacity:1 !important}}
 .ov-title,.ov-sub{text-shadow:0 2px 20px rgba(0,0,0,.6)}
 /* every clip title uses the same retro title-card type as the first screen */
 .ov-title{font-family:var(--f-retro); font-weight:900; font-stretch:normal; font-variation-settings:"SOFT" 100, "WONK" 1, "opsz" 144; letter-spacing:-.005em; line-height:.92; color:var(--retro-ink); text-shadow:.05em .05em 0 var(--retro-shadow)}
@@ -544,10 +576,55 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-t.full.vx-vitamin-scene{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:clamp(24px,5vw,72px); padding:clamp(28px,5vw,72px); aspect-ratio:auto; min-height:50vw; background:var(--vd); color:var(--vi)}
 .vx-vitamin-scene img{display:block; justify-self:center; width:min(100%,470px); height:auto}
 .vx-img img,.vx-hero > img,.vx-next img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.vx-img.tall{aspect-ratio:4/5 !important}
+.vx-im{aspect-ratio:auto !important; padding:clamp(64px,8vw,120px) clamp(20px,5vw,72px)}
+.im-head{max-width:640px} .im-row{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(16px,3vw,48px); margin-top:clamp(40px,5vw,72px)}
+.im-row figure{margin:0; display:flex; flex-direction:column; align-items:center; gap:22px; text-align:center}
+.im-svg{width:min(100%,260px); height:auto; overflow:visible}
+.im-row figcaption b{display:block; font-family:var(--f-head); font-weight:600; font-size:18px; letter-spacing:-.01em} .im-row figcaption span{display:block; margin-top:6px; font-size:13px; line-height:1.5; opacity:.65; max-width:22em}
+/* heart health: lub-dub, ECG traces in sync */
+.im-pulse{transform-box:fill-box; transform-origin:50% 55%}
+.im-ecg{stroke-dasharray:22 100; stroke-dashoffset:22}
+.vx-im.in .im-pulse{animation:imBeat 1.6s cubic-bezier(.33,0,.2,1) infinite}
+.vx-im.in .im-ecg{animation:imTrace 1.6s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes imBeat{0%,100%{transform:scale(1)} 10%{transform:scale(1.07)} 20%{transform:scale(.985)} 30%{transform:scale(1.04)} 44%{transform:scale(1)}}
+@keyframes imTrace{0%{stroke-dashoffset:22} 70%,100%{stroke-dashoffset:-100}}
+/* lowers cholesterol: arrow presses down, levels sink, then ease back */
+.im-levels{transform-box:view-box} .im-arrow{transform-box:view-box}
+.vx-im.in .im-levels{animation:imSink 3.2s cubic-bezier(.65,0,.35,1) infinite}
+.vx-im.in .im-arrow{animation:imPush 3.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes imSink{0%,12%{transform:translateY(0)} 46%,70%{transform:translateY(34px)} 100%{transform:translateY(0)}}
+@keyframes imPush{0%,8%{transform:translateY(0)} 40%{transform:translateY(16px)} 52%,70%{transform:translateY(10px)} 100%{transform:translateY(0)}}
+/* maintains levels: two arcs orbit; arrowheads ride the ellipse */
+.im-orbit{stroke-dasharray:40 10; stroke-dashoffset:0}
+.im-heads path{offset-path:path("M264 140A104 28 0 1 1 56 140A104 28 0 1 1 264 140Z"); offset-rotate:auto}
+.im-h1{offset-distance:40%} .im-h2{offset-distance:90%}
+.vx-im.in .im-orbit{animation:imOrbit 4s linear infinite} .vx-im.in .im-h1{animation:imRide1 4s linear infinite} .vx-im.in .im-h2{animation:imRide2 4s linear infinite}
+@keyframes imOrbit{to{stroke-dashoffset:-100}}
+@keyframes imRide1{from{offset-distance:40%} to{offset-distance:140%}} @keyframes imRide2{from{offset-distance:90%} to{offset-distance:190%}}
+.vx-im.rv .im-row figure{opacity:0; transform:translateY(18px); transition:opacity .8s ease calc(var(--i) * 120ms), transform 1s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 120ms)} .vx-im.rv.in .im-row figure{opacity:1; transform:none}
+@media (max-width:760px){.im-row{grid-template-columns:minmax(0,1fr); gap:48px} .im-svg{width:200px}}
+@media (prefers-reduced-motion: reduce){.vx-im *{animation:none !important}}
+
+.vx-outro{aspect-ratio:auto !important; padding:clamp(64px,8vw,120px) clamp(20px,5vw,72px) clamp(48px,6vw,96px)} .vx-outro-head{max-width:760px} .vx-outro-body{margin:18px 0 0; max-width:34em; font-size:15px; line-height:1.55; opacity:.75} .vx-outro-v{margin-top:clamp(32px,4vw,56px)} .vx-outro-v video{display:block; width:100%; aspect-ratio:16/9; background:#000}
+.vx-plate{aspect-ratio:auto !important; margin:0; position:relative} .vx-plate img{display:block; width:100%; height:auto} .vx-sv{aspect-ratio:auto !important; padding:clamp(64px,8vw,120px) clamp(20px,5vw,72px)} .vx-sv-in{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:clamp(32px,6vw,96px); align-items:center} .vx-sv-phone{width:min(300px,70vw); border-radius:44px; padding:10px; background:#0A0A0C; box-shadow:0 0 0 2px rgba(255,255,255,.14),0 40px 80px rgba(0,0,0,.45)} .vx-sv-phone video{display:block; width:100%; aspect-ratio:750/1624; border-radius:34px; background:#000; object-fit:cover}
+@media (max-width:820px){.vx-sv-in{grid-template-columns:minmax(0,1fr)} .vx-sv-phone{justify-self:center}}
+.vx-still.rv,.vx-still.rv *,.vx-still.rv img{opacity:1 !important; transform:none !important; translate:none !important; clip-path:none !important; transition:none !important; animation:none !important}
+.vx-still .vx-lbl{opacity:.78 !important}
+.vx-plate.rv{opacity:1 !important; transform:none !important} .vx-plate img{opacity:1 !important; transition:none}
+.vx-trio{aspect-ratio:auto !important; display:grid; grid-template-columns:repeat(3,minmax(0,1fr))} .vx-trio > .vx-img{opacity:1; transform:none}
+@media (max-width:760px){.vx-trio{grid-template-columns:minmax(0,1fr)}} .vx-img.tall.fit img{padding:0; filter:none}
 .vx-img:hover img,.vx-next:hover img{transform:scale(1.03)}
 .vx-img.tall{aspect-ratio:4/5}
 .vx-lbl{position:absolute; top:18px; left:22px; right:22px; z-index:2; display:flex; justify-content:space-between; gap:12px; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; opacity:.78; pointer-events:none}
 .vx-hero{aspect-ratio:auto !important; min-height:min(86vh, 56.25vw + 120px); display:flex; align-items:flex-end}
+@media (max-width:820px){
+  .vx-hero.mfit{min-height:0 !important; display:block !important; background:var(--vd)}
+  .vx-hero.mfit > img{position:relative !important; inset:auto; display:block; width:100%; height:auto !important; aspect-ratio:auto; object-fit:contain; translate:none !important}
+  .vx-hero.mfit::after{display:none}
+  .vx-hero.mfit .vx-hero-in{padding-top:28px}
+}
+.vx-hero-loop{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
 .vx-hero::after{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0) 30%, rgba(0,0,0,.15) 55%, rgba(0,0,0,.72))}
 .vx-hero-in{position:relative; z-index:2; width:100%; padding:0 clamp(20px,5vw,72px) clamp(24px,5vw,56px); color:#fff}
 .vx-h1{margin:0 0 clamp(18px,3vw,34px); font-family:var(--f-head); font-weight:700; font-size:clamp(48px,9vw,132px); line-height:.9; letter-spacing:-.04em; text-transform:uppercase}
@@ -556,7 +633,9 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-slate div{position:relative; padding:12px 18px 0 0; display:flex; flex-direction:column; gap:4px}
 .vx-slate span{font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; opacity:.7}
 .vx-slate b{font-family:var(--f-head); font-weight:500; font-size:clamp(13px,1.3vw,16px); letter-spacing:0}
-.vx-slate i{position:absolute; top:6px; right:14px; font-style:normal; color:var(--cta); font-size:15px}
+.vx-slate i{display:none}
+.vx-slate div::before{content:""; position:absolute; top:-1px; left:0; width:22px; height:3px; background:var(--cta)}
+.vx-slate div::after{content:""; position:absolute; top:-5px; left:0; width:3px; height:11px; background:var(--cta)}
 .vx-panel{display:flex; flex-direction:column; justify-content:center; padding:clamp(28px,8%,80px)}
 .vx-state{margin:0; font-family:var(--f-head); font-weight:500; font-size:clamp(24px,3.2vw,46px); line-height:1.08; letter-spacing:-.02em; text-wrap:balance}
 .vx-small{margin:22px 0 0; font-size:13px; opacity:.72}
@@ -566,6 +645,8 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-case{aspect-ratio:auto !important; padding:clamp(64px,9vw,130px) clamp(20px,6vw,90px)}
 .vx-case-in{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:clamp(28px,6vw,96px); align-items:start}
 .vx-eyebrow{margin:0 0 18px; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; opacity:.6}
+/* eyebrows removed site-wide; interface labels (panel heads, data labels) stay */
+.vx-eyebrow,p.eyebrow,.m-eyebrow,.next .eyebrow{display:none !important}
 .vx-quote{margin:0; font-family:var(--f-head); font-weight:600; font-size:clamp(30px,3.8vw,56px); line-height:1.02; letter-spacing:-.03em; text-wrap:balance; color:var(--vm)}
 .vx-case-txt p,.vx-character-copy{font-size:clamp(16px,1.35vw,19px); line-height:1.6}
 .vx-case-txt p{margin:0 0 18px; max-width:38em}
@@ -573,10 +654,12 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 @media (max-width:820px){.vx-case-in{grid-template-columns:minmax(0,1fr)}}
 .vx-umb{margin-bottom:clamp(56px,7vw,100px); padding-bottom:clamp(48px,6vw,88px); border-bottom:1px solid rgba(40,15,32,.18)}
 .vx-big{margin:0; font-family:var(--f-head); font-weight:700; font-size:clamp(56px,8vw,120px); line-height:.9; letter-spacing:-.045em; color:var(--vd)}
-.vx-by{display:inline-block; margin:22px 0 0; padding:6px 12px; border-radius:999px; background:var(--vm); color:var(--vi); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase}
+.vx-by{display:block; margin:22px 0 0; padding:0; color:var(--vm); font-size:11px; letter-spacing:.12em; text-transform:uppercase}
 .vx-cols{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(20px,4vw,56px); margin-top:clamp(48px,6vw,88px); padding-top:28px; border-top:1px solid rgba(40,15,32,.18)}
 .vx-cols p:not(.vx-eyebrow){margin:0; font-size:15px; line-height:1.6}
 @media (max-width:820px){.vx-cols{grid-template-columns:minmax(0,1fr)}}
+.vx-img:not(.fit) > img{top:-8%; bottom:auto; height:116%}
+.vx-img img,.vx-hero > img,.vx-hero-in,.vx-tri figure{will-change:translate}
 .vx-img.fit{background:var(--vl)}
 .vx-img.fit img{object-fit:contain; padding:9%; box-sizing:border-box; filter:drop-shadow(0 18px 30px rgba(0,0,0,.18))}
 .vx-sprite-sheet{grid-column:1/-1; display:block; width:100%; height:auto}
@@ -588,6 +671,319 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-hero-fit .vx-hero-in{grid-column:1; grid-row:1; padding-right:0}
 .vx-hero-fit .vx-h1{font-size:clamp(40px,6vw,92px)}
 .vx-hero-fit .vx-slate{grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:14px}
+.vx-col{aspect-ratio:auto !important; padding:clamp(56px,7vw,100px) clamp(16px,4vw,56px)}
+.vx-col-h{margin:0 0 clamp(28px,3.5vw,48px); font-family:var(--f-head); font-weight:600; font-size:clamp(30px,3.8vw,56px); line-height:1.02; letter-spacing:-.03em; color:var(--vi)}
+.vx-col-in{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:calc((min(100vw, 1600px) - 2 * clamp(16px,4vw,56px) - 3px) / 4); grid-auto-flow:dense; gap:1px}
+.vx-cell{position:relative; overflow:hidden; padding:0; border:0; border-radius:0; background:var(--vm); cursor:zoom-in}
+.vx-cell img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.vx-cell:hover img{transform:scale(1.04)}
+.vx-col.rv .vx-cell{opacity:0; transform:translateY(30px); transition:opacity .9s ease var(--d), transform 1.1s cubic-bezier(.16,1,.3,1) var(--d)}
+.vx-col.rv.in .vx-cell{opacity:1; transform:none}
+.vx-col.rv .vx-col-in{opacity:1 !important; transform:none !important}
+@media (max-width:820px){ .vx-col-in{grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:calc((100vw - 2 * clamp(16px,4vw,56px) - 1px) / 2); gap:1px} }
+/* brand-system blocks */
+.vx-logos{aspect-ratio:auto !important; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); background:#fff}
+.vx-logos-main{display:flex; align-items:center; justify-content:center; min-height:min(56vw,640px); padding:10%}
+.vx-logos-main img{width:78%; max-width:560px}
+.vx-logos-grid{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr}
+.vx-logos-grid div{display:flex; align-items:center; justify-content:center; padding:12%}
+.vx-logos-grid img{width:82%}
+.vx-icons{aspect-ratio:auto !important; padding:clamp(64px,9vw,130px) clamp(20px,6vw,90px)}
+.vx-icons-in{display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr); gap:clamp(28px,6vw,96px); align-items:center}
+.vx-icon-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:rgba(255,255,255,.18)}
+.vx-icon-grid figure{margin:0; background:var(--vm); padding:22px 14px 16px; display:flex; flex-direction:column; align-items:center; gap:12px}
+.vx-icon-grid span{width:72px; height:72px; border-radius:50%; background:#FFF8F0; display:flex; align-items:center; justify-content:center}
+.vx-icon-grid img{width:62%}
+.vx-icon-grid figcaption{font-size:10px; letter-spacing:.1em; text-transform:uppercase; text-align:center; opacity:.85}
+.vx-phones{aspect-ratio:auto !important; padding:clamp(64px,8vw,120px) 20px}
+.vx-phones-in{display:flex; justify-content:center; gap:clamp(20px,5vw,72px)}
+/* phone drawn to iPhone Pro proportions: 71.9 × 150 mm body, thin even bezel, large corner radius, Dynamic Island */
+.vx-phone{--w:min(280px,40vw); position:relative; width:var(--w); aspect-ratio:71.9/150; border-radius:calc(var(--w) * .175);
+  background:linear-gradient(135deg,#5b5b60 0%,#2a2a2e 18%,#1b1b1e 50%,#2a2a2e 82%,#66666b 100%);
+  padding:calc(var(--w) * .022); box-shadow:0 40px 70px rgba(58,22,38,.35), 0 0 0 1px rgba(0,0,0,.5)}
+.vx-phone::before{content:""; position:absolute; inset:calc(var(--w) * .022); border-radius:calc(var(--w) * .155); background:#050505}
+.vx-phone::after{content:""; position:absolute; left:50%; top:calc(var(--w) * .062); width:calc(var(--w) * .30); height:calc(var(--w) * .088); transform:translateX(-50%); border-radius:999px; background:#000; z-index:2}
+.vx-phone > i{position:absolute; width:calc(var(--w) * .012); background:#3a3a3e; border-radius:2px}
+.vx-phone > i.a{left:calc(var(--w) * -.012); top:17%; height:6%} .vx-phone > i.v1{left:calc(var(--w) * -.012); top:26%; height:10%} .vx-phone > i.v2{left:calc(var(--w) * -.012); top:38%; height:10%}
+.vx-phone > i.p{right:calc(var(--w) * -.012); top:30%; height:15%}
+.vx-phone .ig{position:relative; z-index:1; width:100%; height:100%; border-radius:calc(var(--w) * .145); overflow:hidden; box-sizing:border-box; border:calc(var(--w) * .012) solid #050505; background:#0b0b0d; color:#fff; display:flex; flex-direction:column; font-family:-apple-system,"SF Pro Text","Instrument Sans",sans-serif}
+/* native Instagram Story layout: status bar, 9:16 story card, message bar */
+.ig-status{flex:none; height:calc(var(--w) * .16); display:flex; align-items:center; justify-content:space-between; padding:0 calc(var(--w) * .09) 0 calc(var(--w) * .1); font-size:calc(var(--w) * .052)}
+.ig-status b{font-weight:600}
+.ig-status span{display:flex; align-items:center; gap:calc(var(--w) * .018)}
+.ig-status .sig{width:calc(var(--w) * .062); height:calc(var(--w) * .042)} .ig-status .wifi{width:calc(var(--w) * .056); height:calc(var(--w) * .042)}
+.ig-status .bat{display:inline-block; width:calc(var(--w) * .075); height:calc(var(--w) * .036); border:1.5px solid rgba(255,255,255,.55); border-radius:4px; padding:1px; box-sizing:border-box}
+.ig-status .bat i{display:block; height:100%; width:70%; background:#fff; border-radius:2px}
+.ig-card{position:relative; flex:none; aspect-ratio:9/16; width:100%; border-radius:calc(var(--w) * .035); overflow:hidden; background:#222}
+.ig-card video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+.ig-card::before{content:""; position:absolute; left:0; right:0; top:0; height:22%; background:linear-gradient(rgba(0,0,0,.38),transparent); z-index:1}
+.ig-top{position:absolute; left:0; right:0; top:calc(var(--w) * .022); padding:0 calc(var(--w) * .025); z-index:2}
+.ig-segs{display:flex; gap:calc(var(--w) * .01)}
+.ig-seg{flex:1; height:2px; border-radius:2px; background:rgba(255,255,255,.4); overflow:hidden}
+.ig-seg b{display:block; height:100%; width:0; background:#fff; transition:width .25s linear}
+.ig-head{display:flex; align-items:center; gap:calc(var(--w) * .03); margin-top:calc(var(--w) * .03); font-size:calc(var(--w) * .046); line-height:1.15; text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.ig-head img{width:calc(var(--w) * .1); height:calc(var(--w) * .1); border-radius:50%; background:#fff}
+.ig-head span{display:flex; flex-direction:column; flex:1}
+.ig-head strong{font-weight:600} .ig-head em{font-style:normal; font-size:.88em; opacity:.92}
+.ig-head s{text-decoration:none; font-size:1.05em; margin-left:calc(var(--w) * .03); letter-spacing:.05em}
+.ig-head s.x{font-size:1.35em; font-weight:300}
+.ig-bottom{flex:1; display:flex; align-items:center; gap:calc(var(--w) * .035); padding:0 calc(var(--w) * .045) calc(var(--w) * .03)}
+.ig-msg{flex:1; min-width:0; border:1.5px solid rgba(255,255,255,.55); border-radius:999px; padding:calc(var(--w) * .026) calc(var(--w) * .04); font-size:calc(var(--w) * .038); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ig-bottom svg{width:calc(var(--w) * .075); height:auto; flex:none}
+.ig-bottom em{font-style:normal; font-size:calc(var(--w) * .04)}
+.vx-phone:nth-child(2){transform:translateY(48px)}
+.vx-spreads{aspect-ratio:auto !important; padding:clamp(56px,7vw,100px) clamp(16px,4vw,56px)}
+.vx-spreads-in{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1.6vw,20px)}
+.vx-spread{padding:0; border:0; background:#fff; cursor:zoom-in; box-shadow:0 14px 30px rgba(0,0,0,.12); aspect-ratio:1.414; overflow:hidden}
+.vx-spread img{width:100%; height:100%; object-fit:cover; display:block; transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.vx-spread:hover img{transform:scale(1.03)}
+.vx-spreads.rv .vx-spread{opacity:0; transform:translateY(30px); transition:opacity .9s ease var(--d), transform 1.1s cubic-bezier(.16,1,.3,1) var(--d)}
+.vx-spreads.rv.in .vx-spread{opacity:1; transform:none}
+.vx-spreads.rv .vx-spreads-in,.vx-icons.rv .vx-icons-in,.vx-phones.rv .vx-phones-in,.vx-logos.rv > div{opacity:1 !important; transform:none !important}
+.vx-phones.rv .vx-phone{opacity:0; transform:translateY(60px); transition:opacity .9s ease, transform 1.2s cubic-bezier(.16,1,.3,1)}
+.vx-phones.rv.in .vx-phone{opacity:1; transform:none} .vx-phones.rv.in .vx-phone:nth-child(2){transform:translateY(48px); transition-delay:.15s}
+.vx-icons.rv .vx-icon-grid figure > *{opacity:0; transition:opacity .7s ease}
+.vx-icons.rv.in .vx-icon-grid figure > *{opacity:1}
+@media (max-width:820px){ .vx-logos,.vx-icons-in{grid-template-columns:minmax(0,1fr)} .vx-spreads-in{grid-template-columns:repeat(2,minmax(0,1fr))} .vx-phone:nth-child(2){transform:none} .vx-sw b{font-size:8.5px} }
+.vx-ban{aspect-ratio:auto !important; padding:clamp(64px,8vw,120px) clamp(16px,4vw,56px)}
+.vx-ban-head{max-width:760px; margin:0 0 clamp(28px,4vw,48px)}
+.vx-ban-sq{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(8px,1.2vw,16px)}
+.vx-ban-st{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,2vw,28px); width:min(860px,100%); margin:clamp(24px,3vw,40px) auto 0; align-items:end}
+.vx-ban-i{padding:0; border:0; background:none; cursor:zoom-in; display:block}
+.vx-ban-i img{width:100%; display:block; box-shadow:0 18px 40px rgba(0,0,0,.35); transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.vx-ban-i.st img{border-radius:clamp(10px,1.4vw,18px)}
+.vx-ban-i:hover img{transform:none}
+.vx-ban.rv .vx-ban-i{opacity:0; transform:translateY(30px); transition:opacity .9s ease var(--d), transform 1.1s cubic-bezier(.16,1,.3,1) var(--d)}
+.vx-ban.rv.in .vx-ban-i{opacity:1; transform:none}
+.vx-ban.rv .vx-ban-sq,.vx-ban.rv .vx-ban-st{opacity:1 !important; transform:none !important}
+@media (max-width:820px){ .vx-ban-sq{grid-template-columns:repeat(2,minmax(0,1fr))} .vx-ban-sq .vx-ban-i:first-child{grid-column:span 2} }
+.vx-films{aspect-ratio:auto !important; padding:clamp(64px,8vw,120px) clamp(16px,4vw,56px)}
+.vx-films-head{max-width:760px; margin:0 0 clamp(24px,3vw,40px)}
+.vx-theater{position:relative; background:#000; box-shadow:0 30px 60px rgba(0,0,0,.4)}
+.vx-theater video{display:block; width:100%; aspect-ratio:16/9; background:#000}
+.vx-theater-cap{display:flex; justify-content:space-between; gap:12px; margin:0; padding:12px 2px 0; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--vi); background:var(--vd)}
+.vx-theater-cap b{font-weight:500} .vx-theater-cap span{opacity:.6}
+.vx-film-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:clamp(12px,1.6vw,20px); margin-top:clamp(28px,3.5vw,48px)}
+.vx-film{padding:0; border:0; background:none; color:inherit; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:10px}
+.vx-film-v{position:relative; display:block; aspect-ratio:16/9; overflow:hidden; background:#000; outline:2px solid transparent; outline-offset:3px; transition:outline-color .2s}
+.vx-film.on .vx-film-v{outline-color:var(--cta)}
+.vx-film-v video{width:100%; height:100%; object-fit:cover; display:block; transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.vx-film:hover video{transform:scale(1.04)}
+.vx-film-play{position:absolute; left:12px; bottom:12px; width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.92); color:#111; font-style:normal; font-size:12px; display:flex; align-items:center; justify-content:center; padding-left:2px}
+.vx-film-t{display:flex; flex-direction:column; gap:3px}
+.vx-film-t b{font-family:var(--f-head); font-weight:600; font-size:16px}
+.vx-film-t em{font-style:normal; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; opacity:.6}
+.vx-films.rv .vx-film{opacity:0; transform:translateY(30px); transition:opacity .9s ease var(--d), transform 1.1s cubic-bezier(.16,1,.3,1) var(--d)}
+.vx-films.rv.in .vx-film{opacity:1; transform:none}
+.vx-films.rv .vx-film-grid,.vx-films.rv .vx-theater{opacity:1 !important; transform:none !important}
+/* personal hub: editor-style project bin */
+.vx-hub{aspect-ratio:auto !important; padding:clamp(56px,7vw,100px) clamp(12px,3vw,40px)}
+.vx-hub-head{max-width:760px; margin:0 0 clamp(24px,3vw,36px)}
+.hub{display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"side bar" "main main"; align-items:center; column-gap:16px}
+.hub-bar{grid-area:bar; display:flex; align-items:center; gap:14px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#8796AB}
+.hub-crumb{display:none}
+.hub-views{display:flex; gap:2px}
+.hub-views button{width:30px; height:28px; border-radius:6px; color:#8796AB; font-size:14px}
+.hub-views button.on{background:rgba(255,255,255,.1); color:#fff}
+.hub-side{grid-area:side; display:flex; flex-wrap:wrap; gap:6px}
+.hub-bin{display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 13px; border-radius:999px; border:1px solid rgba(255,255,255,.14); font-size:13px; color:#C9D2DE; white-space:nowrap}
+.hub-bin svg{width:14px; height:14px; color:var(--fc); flex:none; margin-left:-2px}
+.hub-bin em{font-style:normal; font-size:11px; color:#66758E}
+.hub-bin:hover{border-color:rgba(255,255,255,.35); color:#fff}
+.hub-bin.on{background:#F2F5F8; border-color:#F2F5F8; color:#0B1119}
+.hub-bin.on em{color:#5A6576}
+.hub-main{grid-area:main; min-width:0; margin-top:clamp(18px,2.4vw,28px)}
+.hub-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:clamp(14px,1.8vw,24px); align-items:start}
+.hub-card{display:flex; flex-direction:column; gap:9px; padding:0; text-align:left; color:inherit; cursor:pointer}
+.hub-th-img{position:relative; display:block; aspect-ratio:16/10; overflow:hidden; background:#000; border-radius:6px; outline:2px solid transparent; outline-offset:2px; transition:outline-color .2s}
+.hub-card.tall .hub-th-img{aspect-ratio:9/16}
+.hub-th-img img,.hub-th-img video{width:100%; height:100%; object-fit:cover; display:block; transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.hub-card:hover .hub-th-img,.hub-card:focus-visible .hub-th-img{outline-color:var(--cta)}
+.hub-card:hover img,.hub-card:hover video{transform:scale(1.04)}
+.hub-badge{position:absolute; left:8px; top:8px; padding:3px 7px; border-radius:4px; background:rgba(6,15,31,.75); font-style:normal; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#fff}
+.hub-play{position:absolute; right:10px; bottom:10px; width:32px; height:32px; border-radius:50%; background:rgba(255,255,255,.92); color:#111; font-style:normal; font-size:12px; display:flex; align-items:center; justify-content:center; opacity:0; transform:scale(.85); transition:opacity .2s, transform .2s}
+.hub-card:hover .hub-play{opacity:1; transform:none}
+.hub-meta{display:flex; flex-direction:column; gap:3px}
+.hub-meta b{font-family:var(--f-head); font-weight:600; font-size:17px}
+.hub-meta em{font-style:normal; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:#8796AB}
+.hub-grid.list{display:flex; flex-direction:column; gap:0}
+.hub-row{display:grid; grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) .7fr .5fr; gap:12px; align-items:center; padding:8px 10px; text-align:left; color:#C9D2DE; font-size:13px; border-bottom:1px solid rgba(255,255,255,.06)}
+.hub-row:not(.hub-th):hover{background:rgba(255,255,255,.05); color:#fff}
+.hub-row.hub-th{font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#66758E; cursor:default}
+.hub-nm{display:flex; align-items:center; gap:10px; min-width:0; color:#F2F5F8}
+.hub-nm img{width:54px; height:34px; object-fit:cover; border-radius:3px; flex:none}
+.hub-empty{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:220px; margin:0; border:1px dashed rgba(255,255,255,.14); border-radius:8px; color:#8796AB; font-size:14px; text-align:center; padding:20px}
+.hub-empty b{color:#F2F5F8; font-family:var(--f-head); font-size:18px}
+.vx-hub.rv .hub,.vx-hub.rv .hub-mon{opacity:1 !important; transform:none !important; transition:none !important}
+/* source monitor pop-up */
+.hub-mon{position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:clamp(0px,3vw,40px)}
+.hub-mon[hidden]{display:none}
+.hub-mon-scrim{position:absolute; inset:0; background:rgba(3,7,14,.82); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); animation:hubFade .25s ease}
+.hub-mon-win{position:relative; width:min(1280px,100%); max-height:100%; display:flex; flex-direction:column; background:#0B1119; border:1px solid rgba(255,255,255,.1); border-radius:12px; overflow:hidden; box-shadow:0 40px 100px rgba(0,0,0,.6); animation:hubIn .35s cubic-bezier(.16,1,.3,1)}
+@keyframes hubFade{from{opacity:0}} @keyframes hubIn{from{opacity:0; transform:translateY(18px) scale(.98)}}
+.hub-mon-bar{display:flex; align-items:center; gap:14px; padding:10px 14px; border-bottom:1px solid rgba(255,255,255,.08); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#9AA8BF}
+.hub-mon-bar b{color:#fff; font-weight:500}
+.hub-mon-tc{margin-left:auto; color:var(--play)}
+.hub-x{color:#C9D2DE; font-size:12px; padding:4px 8px; border-radius:6px} .hub-x:hover{background:rgba(255,255,255,.08); color:#fff}
+.hub-x kbd{font-size:9px; opacity:.6; margin-left:4px}
+.hub-mon-body{display:grid; grid-template-columns:minmax(0,1fr) 300px; min-height:0; overflow:auto}
+.hub-mon-view{background:#000; display:flex; flex-direction:column; min-width:0}
+.hub-mon-view video{width:100%; max-height:72vh; aspect-ratio:16/9; background:#000; display:block}
+.hub-gal{position:relative; flex:1; display:flex; align-items:center; justify-content:center; min-height:min(62vh,640px)}
+.hub-gal img{max-width:100%; max-height:min(62vh,640px); object-fit:contain; display:block}
+.hub-arw{position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; font-size:26px; line-height:1}
+.hub-arw:hover{background:rgba(255,255,255,.22)} .hub-arw.l{left:12px} .hub-arw.r{right:12px}
+.hub-strip{display:flex; gap:6px; padding:10px; overflow-x:auto; background:#05080D; scrollbar-width:thin}
+.hub-strip button{flex:none; width:78px; height:52px; padding:0; border-radius:4px; overflow:hidden; opacity:.55; outline:2px solid transparent; outline-offset:-2px; transition:opacity .2s}
+.hub-strip button.on{opacity:1; outline-color:var(--cta)} .hub-strip button:hover{opacity:1}
+.hub-strip img{width:100%; height:100%; object-fit:cover; display:block}
+.hub-mon-meta{padding:18px 18px 20px; border-left:1px solid rgba(255,255,255,.08); color:#C9D2DE; display:flex; flex-direction:column; gap:14px}
+.hub-mon-meta dl{margin:0; display:grid; gap:0}
+.hub-mon-meta dl div{display:grid; grid-template-columns:82px 1fr; gap:10px; padding:7px 0; border-bottom:1px solid rgba(255,255,255,.06)}
+.hub-mon-meta dt{font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#66758E; padding-top:2px}
+.hub-mon-meta dd{margin:0; font-size:13px; color:#F2F5F8}
+.hub-desc{margin:0; font-size:13.5px; line-height:1.55}
+.hub-link{align-self:flex-start; height:36px; padding:0 14px; font-size:13px}
+.hub-next{margin-top:auto; display:flex; flex-direction:column; gap:4px; padding:12px; border-radius:8px; background:rgba(255,255,255,.05); text-align:left; color:#fff}
+.hub-next span{font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#66758E} .hub-next:hover{background:rgba(255,255,255,.09)}
+@media (max-width:820px){
+  .hub{grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"side side" "count bar" "main main"; row-gap:10px}
+  .hub-side{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -12px; padding:0 12px}
+  .hub-bin{flex:none}
+  .hub-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+  .hub-row{grid-template-columns:minmax(0,1fr) auto} .hub-row > :nth-child(2),.hub-row > :nth-child(4){display:none}
+  .hub-mon{padding:0} .hub-mon-win{height:100%; border-radius:0}
+  .hub-mon-body{grid-template-columns:minmax(0,1fr)} .hub-mon-meta{border-left:0; border-top:1px solid rgba(255,255,255,.08)}
+}
+/* fanned story deck: overlapping, tilted, the middle one forward; hover pulls a story to the front */
+.vx-ban-st.fan{display:flex !important; justify-content:center; align-items:center; width:100% !important; padding:clamp(40px,5vw,80px) 0 clamp(20px,3vw,40px)}
+.vx-ban-st.fan .vx-ban-i{flex:none; width:clamp(150px,19vw,280px); margin:0 calc(clamp(150px,19vw,280px) * -.12); position:relative; transform:translateY(var(--y)) rotate(var(--r)) scale(var(--s,1)); z-index:var(--z); transition:transform .6s cubic-bezier(.16,1,.3,1), opacity .9s ease var(--d) !important}
+.vx-ban-st.fan .vx-ban-i:nth-child(1){--r:-7deg; --y:34px; --z:1}
+.vx-ban-st.fan .vx-ban-i:nth-child(2){--r:-3deg; --y:-6px; --z:2}
+.vx-ban-st.fan .vx-ban-i:nth-child(3){--r:0deg; --y:-28px; --z:5; --s:1.08}
+.vx-ban-st.fan .vx-ban-i:nth-child(4){--r:3deg; --y:-6px; --z:2}
+.vx-ban-st.fan .vx-ban-i:nth-child(5){--r:7deg; --y:34px; --z:1}
+.vx-ban-st.fan .vx-ban-i img{border-radius:clamp(12px,1.6vw,20px); box-shadow:0 30px 60px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06)}
+.vx-ban-st.fan .vx-ban-i:hover{--r:0deg; --y:-44px; --s:1.12; z-index:9}
+.vx-ban-st.fan .vx-ban-i:hover img{transform:none}
+.vx-ban.rv .vx-ban-st.fan .vx-ban-i{opacity:0; transform:translateY(calc(var(--y) + 80px)) rotate(0deg) scale(.9)}
+.vx-ban.rv.in .vx-ban-st.fan .vx-ban-i{opacity:1; transform:translateY(var(--y)) rotate(var(--r)) scale(var(--s,1))}
+.vx-ban.rv.in .vx-ban-st.fan .vx-ban-i:hover{transform:translateY(-44px) rotate(0deg) scale(1.12)}
+@media (max-width:820px){
+  .vx-ban-st.fan{justify-content:flex-start; overflow-x:auto; scroll-snap-type:x mandatory; padding:20px 16px 30px; margin:0 -16px; gap:12px; scrollbar-width:none}
+  .vx-ban-st.fan .vx-ban-i{width:62vw; margin:0; scroll-snap-align:center; --r:0deg !important; --y:0px !important; --s:1 !important}
+}
+/* brand showcase blocks (VitaeHeart) */
+.vx-cons{aspect-ratio:auto !important; display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.vx-cons > div{position:relative; min-height:min(46vw,560px); display:flex; align-items:center; justify-content:center}
+.vx-cons-a{background:#F7EFE6}
+.vx-cons-box{position:relative; width:74%; padding:9.875%; box-sizing:border-box; --ln:rgba(58,22,38,.2); --lt:rgba(58,22,38,.38)}
+.vx-cons-box img{display:block; width:100%; position:relative; z-index:1}
+.vx-cons-box .ln{position:absolute; background:var(--ln); pointer-events:none}
+.vx-cons-box .ln.h{height:1px; left:-14%; right:-14%} .vx-cons-box .ln.v{width:1px; top:-22%; bottom:-22%}
+.vx-cons-box .t{top:0} .vx-cons-box .b{bottom:0} .vx-cons-box .l{left:0} .vx-cons-box .r{right:0}
+.vx-cons-box .it{top:calc(var(--cx))} .vx-cons-box .ib{bottom:calc(var(--cx))} .vx-cons-box .il{left:calc(var(--cx))} .vx-cons-box .ir{right:calc(var(--cx))}
+.vx-cons-box .ln.it,.vx-cons-box .ln.ib,.vx-cons-box .ln.il,.vx-cons-box .ln.ir{background:none; border:0 dashed var(--ln)} .vx-cons-box .ln.it,.vx-cons-box .ln.ib{border-top-width:1px} .vx-cons-box .ln.il,.vx-cons-box .ln.ir{border-left-width:1px}
+.vx-cons-box{--pad:9.875cqw; --cx:var(--pad)} .vx-cons-a{container-type:inline-size}
+.vx-cons-box .c{position:absolute; width:12px; height:12px; border:1px solid var(--lt); background:#F7EFE6; z-index:2}
+.vx-cons-box .tl{left:-6px; top:-6px} .vx-cons-box .tr{right:-6px; top:-6px} .vx-cons-box .bl{left:-6px; bottom:-6px} .vx-cons-box .br{right:-6px; bottom:-6px}
+.vx-cons-box .dim{position:absolute; font-weight:400; font-size:10px; letter-spacing:.06em; color:rgba(58,22,38,.6); display:flex; align-items:center; justify-content:center}
+.vx-cons-box .dim::before,.vx-cons-box .dim::after{content:""; flex:1; background:rgba(58,22,38,.3)}
+.vx-cons-box .dt,.vx-cons-box .db{left:50%; width:16px; margin-left:-8px; height:var(--pad); flex-direction:column} .vx-cons-box .dt{top:0} .vx-cons-box .db{bottom:0}
+.vx-cons-box .dt::before,.vx-cons-box .dt::after,.vx-cons-box .db::before,.vx-cons-box .db::after{width:1px; margin:3px 0}
+.vx-cons-box .dl,.vx-cons-box .dr{top:50%; height:16px; margin-top:-8px; width:var(--pad)} .vx-cons-box .dl{left:0} .vx-cons-box .dr{right:0}
+.vx-cons-box .dl::before,.vx-cons-box .dl::after,.vx-cons-box .dr::before,.vx-cons-box .dr::after{height:1px; margin:0 4px}
+.vx-cons-note{position:absolute; left:0; right:0; bottom:clamp(16px,3vw,30px); margin:0; text-align:center; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:rgba(58,22,38,.5)}
+/* draw-in: lines extend, corners land, logo settles, then the x marks */
+.vx-cons-box .ln.h{transform:scaleX(0); transition:transform 1.1s cubic-bezier(.65,0,.2,1)} .vx-cons-box .ln.v{transform:scaleY(0); transition:transform 1.1s cubic-bezier(.65,0,.2,1)}
+.vx-cons-box .ln.it,.vx-cons-box .ln.ib,.vx-cons-box .ln.il,.vx-cons-box .ln.ir{transition-delay:.45s}
+.vx-cons-box .c{opacity:0; transform:scale(.4); transition:opacity .4s ease .9s, transform .5s cubic-bezier(.3,1.4,.5,1) .9s}
+.vx-cons-box img{opacity:0; transition:opacity .9s ease .6s}
+.vx-cons-box .dim,.vx-cons-note{opacity:0; transition:opacity .6s ease 1.3s}
+.vx-cons.in .vx-cons-box .ln{transform:none} .vx-cons.in .vx-cons-box .c{opacity:1; transform:none} .vx-cons.in .vx-cons-box img,.vx-cons.in .vx-cons-box .dim,.vx-cons.in .vx-cons-note{opacity:1}
+.vx-cons-grid line,.vx-cons-grid circle{stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset 1.2s cubic-bezier(.65,0,.2,1) calc(var(--i) * 60ms)}
+.vx-cons-grid circle{transition-duration:1.4s; transition-delay:calc(.5s + var(--i) * 40ms)} .vx-cons-grid .gx path{opacity:0; transition:opacity .5s ease 1.4s}
+.vx-cons-grid .gm{opacity:0; transition:opacity 1s ease .3s} .vx-cons-grid .gc{opacity:.95}
+.vx-cons.in .vx-cons-grid line,.vx-cons.in .vx-cons-grid circle{stroke-dashoffset:0} .vx-cons.in .vx-cons-grid .gx path{opacity:.8} .vx-cons.in .vx-cons-grid .gm{opacity:1}
+@media (prefers-reduced-motion: reduce){.vx-cons *{transition:none !important}}
+.vx-cons-b{background:var(--vd); color:rgba(255,248,240,.22); overflow:hidden}
+.vx-cons-grid{position:absolute; inset:6% 4%; width:92%; height:88%}
+.vx-cons-b{color:rgba(255,248,240,.24) !important}
+.vx-cons-mark{position:relative; width:46%}
+.vx-sw2{aspect-ratio:auto !important; display:grid; grid-template-columns:repeat(7,minmax(0,1fr))}
+.vx-sw2 > div{display:flex; flex-direction:column; justify-content:space-between; gap:18px; min-height:min(30vw,340px); padding:clamp(14px,1.6vw,22px)}
+.vx-sw2 b{font-family:var(--f-head); font-weight:600; font-size:clamp(15px,1.4vw,20px)}
+.vx-sw2 dl{margin:0; display:grid; gap:6px; font-size:clamp(9px,.8vw,11px); letter-spacing:.06em}
+.vx-sw2 dl div{display:flex; flex-direction:column; gap:1px} .vx-sw2 dt{opacity:.65} .vx-sw2 dd{margin:0}
+.vx-type{aspect-ratio:auto !important; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); background:var(--vd); color:#FFF8F0}
+.vx-type > div{position:relative; padding:clamp(56px,7vw,100px) clamp(20px,5vw,72px); display:flex; flex-direction:column; justify-content:center; gap:18px}
+.vx-type-b{border-left:1px solid rgba(255,248,240,.14)}
+.vx-type-name{margin:0; font-family:var(--f-head); font-weight:600; font-size:clamp(40px,5vw,72px); letter-spacing:-.02em; line-height:1}
+.vx-type-desc{margin:0; max-width:30em; font-size:14px; line-height:1.55; opacity:.75}
+.vx-glyph{display:block; width:100%; max-width:640px; height:auto; filter:invert(1) sepia(.12) brightness(1.02)}
+.vx-glyph.big{max-width:420px}
+.vx-type-a .vx-glyph{margin-top:14px}
+.vx-pair{aspect-ratio:auto !important; display:grid; grid-template-columns:1fr 1fr}
+.vx-pair > div{position:relative; min-height:min(30vw,380px); display:flex; align-items:center; justify-content:center}
+.vx-pair img{width:62%}
+.vx-lph{aspect-ratio:auto !important; display:grid; grid-template-columns:1fr 1.25fr}
+.vx-lph > div{position:relative; min-height:min(40vw,520px); overflow:hidden; display:flex; align-items:center; justify-content:center}
+.vx-lph .ph{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.82)}
+.vx-lph .lg{position:relative; filter:drop-shadow(0 4px 20px rgba(0,0,0,.25))} .vx-lph .lg.mark{width:34%} .vx-lph .lg.logo{width:62%}
+.vx-ts{aspect-ratio:auto !important; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); background:var(--vd); color:#FFF8F0; min-height:min(56vw,760px)}
+.ts-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.8fr); grid-template-rows:1fr 1fr; border-right:1px solid rgba(255,248,240,.35)}
+.ts-c{position:relative; display:flex; flex-direction:column; align-items:center; gap:clamp(14px,2vw,28px); padding:clamp(28px,4vw,56px) 8px; border-left:1px solid rgba(255,248,240,.35)} .ts-c:first-child,.ts-c.bot:nth-child(5){border-left:0}
+.ts-c.top{justify-content:flex-start} .ts-c.bot{justify-content:flex-end; grid-row:2}
+.ts-e{width:70%; fill:currentColor; overflow:visible}
+.ts-l{font-size:12px; letter-spacing:.02em; opacity:.85; text-align:center} .ts-l em{display:block; font-style:normal; opacity:.6; margin-top:4px; font-size:11px}
+.ts-c.vert{grid-column:4; grid-row:1 / span 2; align-items:center; justify-content:flex-end} .ts-vert{height:clamp(150px,20vw,290px); width:auto; max-width:60%; fill:currentColor}
+.ts-side{position:relative; display:flex; flex-direction:column; padding:clamp(56px,6vw,90px) clamp(20px,4vw,64px) clamp(28px,4vw,56px)}
+.ts-title{width:min(78%,440px); fill:currentColor; margin-top:6px}
+.ts-desc{margin:22px 0 0; max-width:28em; font-size:14px; line-height:1.55; opacity:.72}
+.ts-set{margin-top:auto; padding-top:40px; display:flex; flex-direction:column; gap:12px}
+.ts-line{height:clamp(14px,1.5vw,22px); width:auto; max-width:100%; fill:currentColor; align-self:flex-start}
+.vx-ts.rv .ts-e,.vx-ts.rv .ts-vert{opacity:0; transform:translateY(24px); transition:opacity .7s ease var(--d), transform .9s cubic-bezier(.2,.7,.2,1) var(--d)}
+.vx-ts.rv.in .ts-e,.vx-ts.rv.in .ts-vert{opacity:1; transform:none}
+@media (max-width:760px){ .vx-ts{grid-template-columns:minmax(0,1fr)} .ts-grid{border-right:0; border-bottom:1px solid rgba(255,248,240,.35); min-height:100vw} .ts-set{padding-top:28px} }
+.vx-cons.rv > div,.vx-sw2.rv > div,.vx-type.rv > div,.vx-pair.rv > div,.vx-lph.rv > div{opacity:1 !important; transform:none !important}
+.vx-sw2.rv > div{opacity:0 !important; transform:translateY(24px) !important; transition:opacity .8s ease, transform 1s cubic-bezier(.16,1,.3,1) !important}
+.vx-sw2.rv.in > div{opacity:1 !important; transform:none !important}
+.vx-sw2.rv.in > div:nth-child(2){transition-delay:.06s !important} .vx-sw2.rv.in > div:nth-child(3){transition-delay:.12s !important} .vx-sw2.rv.in > div:nth-child(4){transition-delay:.18s !important} .vx-sw2.rv.in > div:nth-child(5){transition-delay:.24s !important} .vx-sw2.rv.in > div:nth-child(6){transition-delay:.3s !important} .vx-sw2.rv.in > div:nth-child(7){transition-delay:.36s !important}
+@media (max-width:820px){
+  .vx-cons,.vx-type,.vx-pair,.vx-lph{grid-template-columns:minmax(0,1fr)} .vx-cons > div{min-height:72vw} .vx-type-b{border-left:0; border-top:1px solid rgba(255,248,240,.14)}
+  .vx-sw2{grid-template-columns:repeat(2,minmax(0,1fr))} .vx-sw2 > div{min-height:34vw} .vx-sw2 > div:last-child{grid-column:span 2}
+  .vx-pair > div{min-height:52vw} .vx-lph > div{min-height:70vw}
+}
+/* banners shown inside native Instagram environments: feed posts + story phones */
+.igf-row{display:grid !important; grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important; gap:clamp(12px,1.6vw,22px); align-items:start}
+.igf{margin:0; background:#fff; color:#262626; border-radius:12px; overflow:hidden; box-shadow:0 24px 50px rgba(0,0,0,.35); font-family:-apple-system,"SF Pro Text","Instrument Sans",sans-serif; display:flex; flex-direction:column; text-align:left}
+.igf-h{display:flex; align-items:center; gap:9px; padding:9px 11px; font-size:clamp(10.5px,.95vw,12.5px); line-height:1.15}
+.igf-h span{display:flex; flex-direction:column; flex:1} .igf-h em{font-style:normal; font-size:11px; color:#737373} .igf-h s{text-decoration:none; color:#262626}
+.igf .av,.igs .av{width:28px; height:28px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:13px; object-fit:cover; box-shadow:0 0 0 1.5px #fff, 0 0 0 3px #E1306C}
+.igf-img{display:block; padding:0; border:0; width:100%; cursor:zoom-in; background:#eee}
+.igf-img img{display:block; width:100%; height:auto}
+.igf-cta{display:flex; justify-content:space-between; align-items:center; padding:9px 12px; font-size:13px; font-weight:600; color:#fff; background:var(--vm)}
+.igf-ic{display:flex; align-items:center; gap:12px; padding:9px 11px 4px} .igf-ic svg{width:22px; height:22px} .igf-ic i{flex:1}
+.igf-cap{margin:0; padding:2px 11px 12px; font-size:clamp(10.5px,.95vw,12.5px); line-height:1.4} .igf-cap b{font-weight:600}
+.igs-row{display:flex !important; justify-content:center; align-items:flex-end; gap:clamp(14px,2.4vw,36px); width:100% !important; margin-top:clamp(40px,5vw,72px) !important}
+.igs{--w:clamp(170px,17vw,250px) !important; width:var(--w); flex:none}
+.igs .ig-card{display:block; padding:0; border:0; cursor:zoom-in; text-align:left}
+.igs .ig-card > img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+.igs .ig-card::before{z-index:1}
+.igs .ig-top,.igs .ig-segs,.igs .ig-head{display:flex} .igs .ig-top{flex-direction:column} .igs .ig-seg{display:block}
+.igs .ig-head .av{width:calc(var(--w) * .1); height:calc(var(--w) * .1); font-size:calc(var(--w) * .05); box-shadow:none}
+.igs .ig-bottom svg{color:#fff}
+.igs-row.fan{align-items:center; gap:0}
+.igs-row.fan .igs{margin:0 calc(var(--w) * -.06); transform:translateY(var(--y)) rotate(var(--r)); z-index:var(--z); transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.igs-row.fan .igs:hover{transform:translateY(-30px) rotate(0) scale(1.06); z-index:20}
+.vx-ban.rv .igs-row.fan .igs{opacity:0; transform:translateY(calc(var(--y) + 70px)) rotate(0)}
+.vx-ban.rv.in .igs-row.fan .igs{opacity:1; transform:translateY(var(--y)) rotate(var(--r)); transition:opacity .9s ease var(--d), transform 1.1s cubic-bezier(.16,1,.3,1) var(--d)}
+.vx-ban.rv.in .igs-row.fan .igs:hover{transform:translateY(-30px) rotate(0) scale(1.06)}
+@media (max-width:820px){
+  .igf-row{grid-template-columns:minmax(0,1fr) !important; max-width:420px; margin:0 auto}
+  .igs-row,.igs-row.fan{justify-content:flex-start; overflow-x:auto; scroll-snap-type:x mandatory; padding:10px 16px 30px; margin-left:-16px !important; margin-right:-16px !important; gap:14px; scrollbar-width:none}
+  .igs,.igs-row.fan .igs{--w:62vw !important; margin:0; scroll-snap-align:center; transform:none !important; --r:0deg; --y:0px}
+}
 .vx-lm ul{list-style:none; margin:0; padding:0; display:grid; gap:6px}
 .vx-lm li{font-size:15px; line-height:1.45; padding-left:16px; position:relative}
 .vx-lm li::before{content:""; position:absolute; left:0; top:.6em; width:7px; height:7px; border-radius:2px; background:var(--vm)}
@@ -613,9 +1009,9 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-sw div{display:flex; flex-direction:column; justify-content:flex-end; gap:4px; padding:12px 10px}
 .vx-sw b{font-family:var(--f-head); font-weight:600; font-size:clamp(11px,1vw,14px)}
 .vx-sw span{font-size:10px; opacity:.85}
-.vx-next{aspect-ratio:21/9 !important; cursor:pointer; background:var(--cta); transition:background .25s}
-.vx-next:hover{background:var(--cta-hover)}
-.vx-next-t{position:absolute; left:clamp(20px,5vw,72px); bottom:clamp(20px,5vw,56px); z-index:2; font-family:var(--f-head); font-weight:700; font-size:clamp(32px,6vw,84px); letter-spacing:-.03em; color:#0A2E42}
+.vx-next{aspect-ratio:21/9 !important; cursor:pointer; background:var(--vd); transition:background .35s}
+.vx-next:hover{background:var(--vm)}
+.vx-next-t{position:absolute; left:clamp(20px,5vw,72px); bottom:clamp(20px,5vw,56px); z-index:2; font-family:var(--f-head); font-weight:700; font-size:clamp(32px,6vw,84px); letter-spacing:-.03em; color:var(--vi)}
 @media (max-width:820px){
   .vx{grid-template-columns:minmax(0,1fr)}
   .vx-t.full{aspect-ratio:4/3}
@@ -803,8 +1199,10 @@ a.chip-btn{text-decoration:none}
         <div class="panel-head"><span class="eyebrow">Program · Director's Cut</span><span class="mono" style="font-size:12px;color:var(--muted)" id="clipTc">CLIP 00</span></div>
         <div class="screen-wrap">
           <div class="screen" id="screen">
-            <img class="reel reel-poster" src="media/showreel-poster-v2.jpg" alt="" aria-hidden="true"><video class="reel" id="reel" src="video/showreel-loop-v2.mp4" poster="media/showreel-poster-v2.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+            <img class="reel reel-poster" src="media/posters/showreel-loop-v2-f0.jpg" alt="" aria-hidden="true"><video class="reel" id="reel" src="video/showreel-loop-v2.mp4" poster="media/posters/showreel-loop-v2-f0.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
             <canvas id="cv" aria-hidden="true"></canvas>
+            <video class="clip-vid" id="coverVid" muted playsinline loop preload="none" aria-hidden="true"></video>
+            <video class="clip-vid" id="clipVid" muted playsinline loop preload="none" aria-hidden="true"></video>
             <div class="ov" id="ov"></div>
           </div>
         </div>
@@ -921,24 +1319,26 @@ const TRACKS = [
 ];
 const TC = Object.fromEntries(TRACKS.map(t => [t.id, t]));
 
-const SEGS = [
+const SEGS_ALL = [
   {id:'intro', kind:'intro', dur:8, title:'Opening titles', tracks:['dir']},
   {id:'summer-campaign', kind:'project', dur:12, title:'VitaePro Summer Campaign 2026', client:'VitaePro (NutraQ)', year:'2026', role:'Creative Director', markets:'5 markets',
     scale:'2 shoot days · 5 markets · film, social, print', line:'One summer idea, produced for five markets.', tracks:['dir','film'],
     seq:true, imgs:Array.from({length:48}, (_, i) => `media/vitaepro/seq/f${String(i + 1).padStart(3, '0')}.jpg`), gif:'media/vitaepro/vitaepro-summer-2026.gif',
     hero:['hero','Film · 45s (Norway)',16/9,true,'media/vitaepro/poster.jpg','video/vitaepro-summer-2026.mp4'],
-    media:[['w3','The dance',16/9,false,'media/vitaepro/still-05.jpg'],['w3','Morning stiffness',16/9,false,'media/vitaepro/still-01.jpg'],['w3','The dresser opens',16/9,false,'media/vitaepro/still-02.jpg'],
+    media:[['w3','Feed · -50%',0.8,false,'media/vitaepro/banners/fd-sock-50.webp'],['w3','Feed · Not a miracle pill',0.8,false,'media/vitaepro/banners/fd-miracle.webp'],['w3','Feed · Simple tasks',0.8,false,'media/vitaepro/banners/fd-simple-tasks.webp'],['w3','Feed · -50% first pack',0.8,false,'media/vitaepro/banners/fd-woman-50.webp'],['w3','Story · -50%',0.5625,false,'media/vitaepro/banners/st-sock-50.webp'],['w3','Story · Muscles and joints',0.5625,false,'media/vitaepro/banners/st-ok-hand.webp'],['w3','Story · Not a miracle pill',0.5625,false,'media/vitaepro/banners/st-pack-miracle.webp'],['w3','Story · Simple tasks',0.5625,false,'media/vitaepro/banners/st-simple-tasks.webp'],['w3','Story · -50% first pack',0.5625,false,'media/vitaepro/banners/st-woman-50.webp'],['w3','The dance',16/9,false,'media/vitaepro/still-05.jpg'],['w3','Morning stiffness',16/9,false,'media/vitaepro/still-01.jpg'],['w3','The dresser opens',16/9,false,'media/vitaepro/still-02.jpg'],
            ['w3','The sock squad',16/9,false,'media/vitaepro/still-03.jpg'],['w3','Gathering round',16/9,false,'media/vitaepro/still-04.jpg'],['w3','One more stretch',16/9,false,'media/vitaepro/still-06.jpg'],
            ['w3','Back to the room',16/9,false,'media/vitaepro/still-07.jpg'],['w3','Pack shot',16/9,false,'media/vitaepro/still-08.jpg']],
     led:['Campaign concept and creative platform','Large-scale production across 2 shoot days','Rollout for 5 markets and every channel','Alignment with marketing and market leads'],
     made:['Storyboards','On-set direction','Final craft reviews'],
-    visual:{dark:'#1F2E28', mid:'#42695D', light:'#CBE0D4', ink:'#F1F6F2',
+    visual:{ig:{name:'vitaepro', color:'#00A0A0', spons:'Sponsored', cta:'Learn more', msg:'Send message…'}, dark:'#1F2E28', mid:'#42695D', light:'#CBE0D4', ink:'#F1F6F2',
       slate:[['Campaign','Summer 2026'],['Client','VitaePro'],['Format','Film · social · print'],['Markets','5 markets'],['Shoot','2 days']],
       quote:'One summer idea, produced once and rolled out to five markets.',
       palette:[['Sage mist','#CBE0D4'],['Mint','#9DB8AC'],['Pine','#42695D'],['Driftwood','#81715E'],['Olive night','#48473A']],
-      blocks:[['hero','media/vitaepro/poster.jpg'],['idea','media/vitaepro/still-05.jpg'],['film'],['case'],
-              ['tri',[['Morning stiffness','media/vitaepro/still-01.jpg'],['The dresser opens','media/vitaepro/still-02.jpg'],['The sock squad','media/vitaepro/still-03.jpg']],'The story in three frames'],
-              ['palette','media/vitaepro/still-08.jpg'],['duo','media/vitaepro/still-04.jpg','media/vitaepro/still-06.jpg'],['full','media/vitaepro/still-07.jpg']]}},
+      blocks:[['hero','media/vitaepro/poster.jpg'],['film'],['idea','media/vitaepro/still-05.jpg'],['case'],
+              ['collage',[['media/vitaepro/still-01.jpg',2,2],['media/vitaepro/still-02.jpg',1,1],['media/vitaepro/still-03.jpg',1,2],
+                          ['media/vitaepro/still-04.jpg',1,1],['media/vitaepro/still-06.jpg',2,1],['media/vitaepro/still-07.jpg',2,1]],'Frames from the film'],
+              ['banners',['media/vitaepro/banners/fd-sock-50.webp','media/vitaepro/banners/fd-miracle.webp','media/vitaepro/banners/fd-simple-tasks.webp','media/vitaepro/banners/fd-woman-50.webp'],['media/vitaepro/banners/st-sock-50.webp','media/vitaepro/banners/st-ok-hand.webp',{src:'media/vitaepro/banners/st-simple-tasks.webp'},'media/vitaepro/banners/st-pack-miracle.webp','media/vitaepro/banners/st-woman-50.webp'],'Social campaign',['Social · feed + stories','Not a miracle pill. Just really good ingredients.','fan']],
+              ['palette','media/vitaepro/still-08.jpg']]}},
   {id:'hanna-maria-greece', kind:'project', dur:12, title:'Hanna-Maria in Greece', client:'VitaePro (NutraQ)', year:'2024', role:'Director · DOP · Editor · Photographer', markets:'Finland',
     scale:'30s TV ad · shot on location in Greece', line:'A swimming world champion on TV. I filmed, edited and photographed it myself.', tracks:['film','dir'],
     led:['Concept and script','On-location direction with the talent'], made:['Filming, on land and underwater','Editing','Colour grade','Photoshoot'],
@@ -950,17 +1350,20 @@ const SEGS = [
     photos:[['w6','Butterfly',1.5,false,'media/hanna-maria/photos/01-butterfly.jpg'],['w3','Beach portrait',1.5,false,'media/hanna-maria/photos/02-beach-portrait.jpg'],['w3','Beach stretch',1.5,false,'media/hanna-maria/photos/03-beach-lunge.jpg'],
             ['w3','On the shore',1.5,false,'media/hanna-maria/photos/04-beach-kneel.jpg'],['w3','Kayak',1.773,false,'media/hanna-maria/photos/05-kayak.jpg'],['w6','Underwater',1.773,false,'media/hanna-maria/photos/06-underwater.jpg'],
             ['w3','Training court',1.5,false,'media/hanna-maria/photos/07-training-court.jpg'],['w3','Workout',1.443,false,'media/hanna-maria/photos/08-workout.jpg'],
-            ['w3','Product in hand',1.5,false,'media/hanna-maria/photos/09-product-hand.jpg'],['w3','Product still life',1.5,false,'media/hanna-maria/photos/10-product-bag.jpg']],
+            ['w3','Product in hand',1.5,false,'media/hanna-maria/photos/09-product-hand.jpg'],['w3','Product still life',1.5,false,'media/hanna-maria/photos/10-product-bag.jpg'],
+            ['w6','From above · the bay',1.778,false,'media/hanna-maria/photos/drone-978.jpg'],['w3','From above · the beach',1.778,false,'media/hanna-maria/photos/drone-970.jpg']],
     visual:{dark:'#14292E', mid:'#437A86', light:'#E3D6CF', ink:'#EEF4F5',
       slate:[['Talent','Hanna-Maria Hintsa'],['Location','Greece'],['Format','30s TV'],['Market','Finland'],['Year','2024']],
       quote:'One person behind the camera, on land and underwater: direction, camera, edit and the photoshoot.',
       palette:[['Pool teal','#437A86'],['Aegean','#95B0BB'],['Sand','#CEBFBB'],['Terracotta','#9D7F74'],['Deep water','#333834']],
-      blocks:[['hero','media/hanna-maria/photos/01-butterfly.jpg',{pos:'50% 40%'}],['idea','media/hanna-maria/still-03.jpg'],['film'],['case'],
-              ['list','media/hanna-maria/still-06.jpg',['Concept','Direction','Camera','Edit','+ Photography'],4,'Every role on this one, above and below the water.','Made by hand'],
-              ['tri',[['Beach','media/hanna-maria/photos/02-beach-portrait.jpg'],['Shore','media/hanna-maria/photos/04-beach-kneel.jpg'],['Stretch','media/hanna-maria/photos/03-beach-lunge.jpg']],'The photoshoot, shot by me'],
-              ['full','media/hanna-maria/photos/06-underwater.jpg'],['duo','media/hanna-maria/photos/07-training-court.jpg','media/hanna-maria/photos/08-workout.jpg'],
-              ['palette','media/hanna-maria/photos/09-product-hand.jpg',null,true],['full','media/hanna-maria/photos/05-kayak.jpg']]}},
-  {id:'you-still-got-it', kind:'project', dur:12, title:'You Still Got It', client:'VitaePro (NutraQ)', year:'2025', role:'Creative Director', markets:'Norway',
+      blocks:[['hero','media/hanna-maria/photos/01-butterfly.jpg',{pos:'50% 40%'}],['film'],['idea','media/hanna-maria/still-03.jpg'],['full','media/hanna-maria/photos/drone-978.jpg'],['case'],
+              ['list',{src:'media/hanna-maria/hm-cut-02-poster.jpg',loop:'video/hanna_maria/hm-cut-02-loop.mp4',alt:'Beach workout, behind the scenes loop'},['Concept','Direction','Camera','Edit','+ Photography'],4,'Every role on this one, above and below the water.','Made by hand'],
+              ['collage',[['media/hanna-maria/photos/02-beach-portrait.jpg',2,2],['media/hanna-maria/photos/03-beach-lunge.jpg',1,1],['media/hanna-maria/photos/04-beach-kneel.jpg',1,2],
+                          ['media/hanna-maria/photos/09-product-hand.jpg',1,1],['media/hanna-maria/photos/08-workout.jpg',2,1],['media/hanna-maria/photos/07-training-court.jpg',1,1],
+                          ['media/hanna-maria/photos/10-product-bag.jpg',1,1],['media/hanna-maria/photos/06-underwater.jpg',2,1],['media/hanna-maria/photos/05-kayak.jpg',2,1]],'The photoshoot, shot by me'],
+              ['full','media/hanna-maria/photos/drone-970.jpg'],
+              ['palette','media/hanna-maria/still-05.jpg',null,true]]}},
+  {id:'you-still-got-it', kind:'project', dur:12, title:'You Still Got It', client:'VitaePro (NutraQ)', year:'2025', role:'Creative Director', markets:'Norway · Sweden · Finland',
     scale:'Integrated summer campaign · TV, digital, social, UGC', line:'A dance through the decades, from 1981 to today: you still got it.', tracks:['dir','film'],
     led:['Umbrella campaign concept “Still got it?”','Creative direction'], made:['Campaign concept and copy','TV concept','Script','Storyboard'],
     seq:true, imgs:Array.from({length:48}, (_, i) => `media/still-got-it/seq/f${String(i + 1).padStart(3, '0')}.jpg`), gif:'media/still-got-it/still-got-it.gif',
@@ -973,45 +1376,108 @@ const SEGS = [
             ['The insight','When we invited Finnish customers to share their wellness moments, over 200 sent photos of getting back to what they love. Everyone has their glory days, and the best version of you isn’t behind you.'],
             ['Two tracks','Conversion: instant recognition plus the strongest offer ever, over 70% off. Inspiration: real stories, nostalgia and charm, inviting people to share a photo of their active self, then or now, to win prizes.']],
       concept:{quote:'With VitaePro, it’s never too late to show that you still got it.',
-        paras:['A dynamic timeline of Karen’s life. Inspired by our customers’ real stories, the presenter follows Karen’s journey from her younger days to today, moving through key decades: the 80s, 90s and 2000s. Each portal or room reveals a life milestone, and at one stage we introduce both the problem and the solution.',
-               'The presenter changes outfits to reflect each era, blending nostalgia, humour and emotional depth. VitaePro is present throughout: guiding, supporting and enhancing each stage of the journey. We show not just how life changes, but how VitaePro is there at every turn, helping our audience grow, adapt and thrive.']},
-      slate:[['Campaign','Summer 2025'],['Client','VitaePro'],['Format','Integrated · TV, social, UGC'],['Market','Norway'],['Year','2025']],
-      decades:['1981','1993','2002','+ 2025'], hl:3, decadesLine:'Four decades. One body that still moves.',
+        paras:['Karen’s life told as a timeline, based on real stories from our customers. The presenter takes her from the 80s through the 90s and 2000s to today, and each room is a new decade. Halfway through, we bring in the problem and the product.','He changes outfits for every era, so the film runs on nostalgia and humour. VitaePro shows up in every decade, which makes the point simply: it has been part of an active life all along.']},
+      slate:[['Campaign','Summer 2025'],['Client','VitaePro'],['Format','Integrated · TV, social, UGC'],['Markets','NO · SE · FI'],['Year','2025']],
+      decades:['1981','1993','2002','+ 2025'], hl:3, decadesLine:'The same dancer, from 1981 to today.',
       tri:[['1981','media/still-got-it/still-01.jpg'],['2002','media/still-got-it/still-04.jpg'],['2025','media/still-got-it/still-07.jpg']],
       palette:[['Disco plum','#280F20'],['Berry','#7B3044'],['Dusty rose','#A07D77'],['Blush','#CEB7AD'],['Studio grey','#737579']],
       caseLabel:'The concept',
-      blocks:[['hero','media/still-got-it/hero.jpg',{pos:'50% 25%', noRight:true}],['idea','media/still-got-it/still-02.jpg'],['case'],['film'],
-              ['list','media/still-got-it/still-08.jpg',['1981','1993','2002','+ 2025'],3,'Four decades. One body that still moves.','Through the decades'],
-              ['tri',[['1981','media/still-got-it/still-01.jpg'],['2002','media/still-got-it/still-04.jpg'],['2025','media/still-got-it/still-07.jpg']],'Three eras, one story'],
-              ['palette','media/still-got-it/still-05.jpg'],['full','media/still-got-it/still-06.jpg']]},
-    media:[['w3','1993, the wedding',16/9,false,'media/still-got-it/still-03.jpg'],['w3','1981',16/9,false,'media/still-got-it/still-01.jpg'],['w3','Disco',16/9,false,'media/still-got-it/still-02.jpg'],
+      ig:{name:'vitaepro', color:'#00A0A0', spons:'Sponsored', cta:'Learn more', msg:'Send message…', caps:['Har du det stadig i dig? 💃','Löytyykö sinusta vielä se jokin?','Muistatko nämä päivät? ⛰️']},
+      blocks:[['hero','media/still-got-it/hero.jpg',{pos:'50% 25%', noRight:true}],['film'],['idea','media/still-got-it/still-02.jpg'],['case'],
+              ['list','media/still-got-it/still-08.jpg',['1981','1993','2002','+ 2025'],3,'The same dancer, from 1981 to today.','Through the decades'],
+              ['collage',[['media/still-got-it/photos/p-portrait-duo.jpg',2,2],['media/still-got-it/photos/p-pack-point.jpg',1,1],['media/still-got-it/photos/p-boombox.jpg',1,2],['media/still-got-it/photos/p-pack-detail.jpg',1,1],['media/still-got-it/photos/p-bedroom-dance.jpg',2,1],['media/still-got-it/photos/p-bedroom-pack.jpg',2,1]],'Campaign photography'],
+              ['banners',['media/still-got-it/banners/fd-stadig-se.webp','media/still-got-it/banners/fd-viela-fi.webp','media/still-got-it/banners/fd-viela-fi-2.webp'],['media/still-got-it/banners/st-enter-win.webp','media/still-got-it/banners/st-loading-pack.webp',{src:'media/still-got-it/banners/st-fortsatt-no.webp'},'media/still-got-it/banners/st-loading-boombox.webp','media/still-got-it/banners/st-ig-karen.webp'],'Social campaign',['Social · feed + stories · NO · SE · FI','The glory days, in three languages: one line, every market.','fan']],
+              ['palette','media/still-got-it/still-05.jpg'],['full','media/still-got-it/still-06.jpg'],
+              ['outro',{src:'video/you_still_got_it/winter-submissions.mp4', poster:'media/posters/winter-submissions-f0.jpg', eyebrow:'Afterlife · winter campaign · TV + SoMe', title:'The entries became the next campaign.', body:'Customers sent in clips of themselves staying active. We edited the entries into Hverdagsøyeblikk, a winter campaign that ran on TV and social media, with real customers and no actors.', tg:'Winter TV ad · 0:30'}]]},
+    media:[['w3','Feed · Sweden',.8,false,'media/still-got-it/banners/fd-stadig-se.webp'],['w3','Then and now',1.02,false,'media/still-got-it/photos/p-portrait-duo.jpg'],['w3','The bedroom',1.51,false,'media/still-got-it/photos/p-bedroom-dance.jpg'],['w3','Show the pack',1.5,false,'media/still-got-it/photos/p-bedroom-pack.jpg'],['w3','Boombox',.67,false,'media/still-got-it/photos/p-boombox.jpg'],['w3','Pack detail',1.5,false,'media/still-got-it/photos/p-pack-detail.jpg'],['w3','This one',1.51,false,'media/still-got-it/photos/p-pack-point.jpg'],['w3','Still got it',1.46,false,'media/still-got-it/photos/p-pack-hold.jpg'],['w3','Feed · Finland',.8,false,'media/still-got-it/banners/fd-viela-fi.webp'],['w3','Feed · Finland 2',.8,false,'media/still-got-it/banners/fd-viela-fi-2.webp'],['w3','Story · Enter and win',.5625,false,'media/still-got-it/banners/st-enter-win.webp'],['w3','Story · 70% off loading',.5625,false,'media/still-got-it/banners/st-loading-pack.webp'],['w3','Story · Norway',.5625,false,'media/still-got-it/banners/st-fortsatt-no.webp'],['w3','Story · boombox',.5625,false,'media/still-got-it/banners/st-loading-boombox.webp'],['w3','Story · Karen post',.5625,false,'media/still-got-it/banners/st-ig-karen.webp'],['w3','1993, the wedding',16/9,false,'media/still-got-it/still-03.jpg'],['w3','1981',16/9,false,'media/still-got-it/still-01.jpg'],['w3','Disco',16/9,false,'media/still-got-it/still-02.jpg'],
            ['w3','2002',16/9,false,'media/still-got-it/still-04.jpg'],['w3','2025, the gym',16/9,false,'media/still-got-it/still-07.jpg'],['w3','The product',16/9,false,'media/still-got-it/still-05.jpg'],
            ['w3','Host and friend',16/9,false,'media/still-got-it/still-06.jpg'],['w3','Through the decades',16/9,false,'media/still-got-it/still-08.jpg']]},
-  {id:'vitaeheart', kind:'project', dur:10, title:'VitaeHeart', client:'VitaeLab (NutraQ)', year:'TBC', role:'Creative Director', markets:'Sweden · Finland',
-    scale:'Brand, packaging, launch', line:'A heart-health brand that feels like everyday joy, not medicine.', tracks:['dir','design'],
-    led:['Brand idea and visual direction','Packaging system for Sweden and Finland'], made:['TBC: tell me what you made hands-on (illustration, packaging design, photography?)'],
-    imgs:['media/vitaeheart/01-pack-in-bag.jpg'],
-    hero:['hero','VitaeHeart pack, out in the world',1.5,false,'media/vitaeheart/01-pack-in-bag.jpg'],
-    story:[['Challenge',"Cholesterol products usually look clinical. VitaeHeart is a subscription, delivered straight to people's homes in Sweden and Finland, so it had to feel like something you're glad to receive and happy to carry around."],
-           ['Idea',"A clean white pack with a bold red ribbon of illustration: people dancing, moving and living well. Heart health shown as joy, not as a warning."],
-           ['What I delivered',"TBC: the brand, packaging and launch pieces I directed and made."]],
-    media:[['w3','Pack front · add image',1,false],['w3','Illustration detail · add image',1,false],['w6','In store / campaign · add image',16/9,false]],
-    visual:{dark:'#1B2430', mid:'#B8352C', light:'#F2E6DC', ink:'#FFF6F0',
-      slate:[['Brand','VitaeHeart'],['Client','VitaeLab'],['Scope','Brand · packaging · launch'],['Markets','Sweden · Finland'],['Model','Subscription']],
-      quote:'Heart health shown as joy, not as a warning.',
-      blocks:[['hero','media/vitaeheart/01-pack-in-bag.jpg',{pos:'50% 45%'}],['case'],['quote','A heart-health brand that feels like everyday joy, not medicine.','Concept mockups of the full brand system coming soon.']]}},
-  {id:'digital-australia', kind:'project', dur:12, title:'Digital Channels, Australia', client:'TBC', year:'2016–2018', role:'Digital Creative Director', markets:'Australia',
+  {id:'vitaeheart', brand:'VitaeHeart', kind:'project', dur:10, loop:'video/vh-heart-char-loop.mp4', loopFit:'cover', loopPos:'50% 50%', loopBg:'#F7E4CF', title:'VitaeHeart', client:'VitaeLab (NutraQ)', year:'TBC', role:'Creative Director', markets:'Sweden · Finland',
+    scale:'Brand from scratch · identity, pack, system', line:'A heart-health brand built from zero that feels like everyday joy, not medicine.', tracks:['dir','design'],
+    led:['Brand strategy and creative direction','Identity and packaging system','Launch campaign across Sweden and Finland'], made:['Logo design','Pack design','Colour palette and typography','Icon set','Brand manual'],
+    imgs:['media/posters/vh-heart-char-loop-f0.jpg'],
+    hero:['hero','VitaeHeart subscription box',1.77,false,'media/vitaeheart/mk-unboxing3.jpg'],
+    story:[['Challenge',"Cholesterol products look clinical and forgettable. VitaeHeart, a subscription delivered to homes in Sweden and Finland, needed a brand from zero that people would trust with their health and actually enjoy receiving."],
+           ['Idea',"Heart health shown as joy, not as a warning: a bright white pack cut by a bold red ribbon of illustrated people dancing and moving, a V-shaped mark, and a warm palette of berry, sand and leaf green."],
+           ['What I delivered',"The whole brand from scratch: logo, colour palette, typography, illustration direction, pack design, icon set, social animations and the brand manual that keeps it consistent across markets."]],
+    media:[['w6','Subscription box · concept mockup',1.77,false,'media/vitaeheart/mk-unboxing3.jpg'],['w3','Pack detail · concept mockup',1,false,'media/vitaeheart/mk-macro.jpg'],['w3','Pack on red',1.21,false,'media/vitaeheart/p-pack-red.jpg'],
+           ['w3','Sunlit',1.5,false,'media/vitaeheart/p-sunlit-hold.jpg'],['w3','On the desk',1.5,false,'media/vitaeheart/p-desk-grapes.jpg'],['w3','At the desk',1.5,false,'media/vitaeheart/p-desk-wide.jpg'],['w3','Sunset',1.5,false,'media/vitaeheart/p-sunset-hand.jpg'],
+           ['w3','In the tote',1.5,false,'media/vitaeheart/p-tote-green.jpg'],['w3','By the lake',1.5,false,'media/vitaeheart/p-lake-hold.jpg'],['w3','On green',1.62,false,'media/vitaeheart/02-pack-on-green.jpg'],
+           ['w3','Pink still life · concept mockup',.8,false,'media/vitaeheart/mk-pink-trio2.jpg'],['w6','Metro posters · concept mockup',1.79,false,'media/vitaeheart/mk-metro-wall3.jpg'],['w3','Merch',.8,false,'media/vitaeheart/p-merch-walk.jpg'],['w3','Merch flat-lay · concept mockup',.8,false,'media/vitaeheart/mk-merch-flat2.jpg'],
+           ['w3','Feed banner 3',1,false,'media/vitaeheart/banners/sq-red-icons.webp'],['w3','Feed banner 4',1,false,'media/vitaeheart/banners/sq-red-50.webp'],['w3','Feed banner 5',1,false,'media/vitaeheart/banners/sq-red-nyhet.webp'],['w3','Story banner 1',.5625,false,'media/vitaeheart/banners/st-red-pack.webp'],['w3','Story banner 2',.5625,false,'media/vitaeheart/banners/st-cream-heart.webp'],['w3','Story banner 3',.5625,false,'media/vitaeheart/banners/st-photo.webp']],
+    visual:{dark:'#3A1626', mid:'#008065', light:'#F2E2CC', ink:'#FFF8F0',
+      slate:[['Brand','VitaeHeart'],['Scope','Name to shelf'],['Client','VitaeLab'],['Markets','Sweden · Finland'],['Model','Subscription']],
+      idea:'A brand built from zero: heart health shown as joy, not as a warning.',
+      quote:'A heart-health brand that feels like everyday joy, not medicine.',
+      palette:[['Sand · PMS 726','#E1C19E'],['Plum · PMS 7642','#752E4A'],['Blush · PMS 3572','#F79CA6'],['Berry · PMS 7417','#E64B38'],['Sun · PMS 7548','#FFC600'],['Leaf · PMS 3288','#008065'],['Lime · PMS 368','#76BC21']],
+      swatches:[['Sand','726','#E1C19E','0 · 14 · 30 · 12'],['Plum','7642','#752E4A','43 · 89 · 49 · 31'],['Blush','3572','#F79CA6','3 · 49 · 22 · 0'],['Berry','7417','#E64B38','4 · 85 · 85 · 0'],['Sun','7548','#FFC600','2 · 26 · 84 · 0'],['Leaf','3288','#008065','100 · 23 · 73 · 9'],['Lime','368','#76BC21','37 · 0 · 82 · 26']],
+      icons:[['heartbeat','Heart health'],['reduce','Lowers cholesterol'],['maintain','Maintains levels'],['doc_effect','Documented effect'],['no_side_effect','No known side effects'],['automatic_delivery','Automatic delivery'],['no_binding','No commitment'],['offer','Offer'],['helpful_cs','Helpful service']],
+      igEnv:true, ig:{name:'vitaeheart', avatar:'media/vitaeheart/vh-avatar.png', spons:'Sponsrad', cta:'Läs mer', msg:'Skicka meddelande…', caps:['Nyhet! Sänk ditt kolesterol naturligt och effektivt 💚','Första paketet −50% 🎉','Naturliga växtsteroler, vetenskapligt stöd.','Prova VitaeHeart idag.','Ett hjärta som orkar mer ❤️']},
+      blocks:[['hero','media/vitaeheart/mk-unboxing3.jpg',{pos:'50% 50%', tagR:'Concept mockup', mfit:true}],['idea',{src:'media/vitaeheart/mk-macro.jpg',tag:'Concept mockup'}],['case'],
+              ['construct'],['swatches'],['typespec'],['logopair'],
+              ['logophoto',[['media/vitaeheart/n-leaves-b.jpg','mark'],['media/vitaeheart/n-lake-people-b.jpg','logo']]],
+              ['icons'],
+              ['iconmotion'],
+              ['phones',[['media/vitaeheart/vh-some-poster.jpg','video/vh-some-loop.mp4'],['media/vitaeheart/vh-packshot-poster.jpg','video/vh-packshot-loop.mp4']],'Instagram Story ads'],
+              ['banners',['media/vitaeheart/banners/sq-red-icons.webp','media/vitaeheart/banners/sq-red-50.webp','media/vitaeheart/banners/sq-red-nyhet.webp'],['media/vitaeheart/banners/st-red-pack.webp','media/vitaeheart/banners/st-cream-heart.webp','media/vitaeheart/banners/st-photo.webp'],'Static banners'],
+              ['collage',[['media/vitaeheart/p-sunlit-hold.jpg',2,2],['media/vitaeheart/p-desk-grapes.jpg',1,1],['media/vitaeheart/p-desk-wide.jpg',1,2],['media/vitaeheart/p-sunset-hand.jpg',1,1],['media/vitaeheart/p-tote-green.jpg',2,1],['media/vitaeheart/p-lake-hold.jpg',2,1]],'Launch photography'],
+              ['plate','media/vitaeheart/mk-metro-wall3.jpg','Metro posters · concept mockup'],
+              ['trio',{src:'media/vitaeheart/mk-pink-trio2.jpg',tag:'Concept mockup'},{src:'media/vitaeheart/p-merch-walk.jpg',tag:'Merch'},{src:'media/vitaeheart/mk-merch-flat2.jpg',tag:'Merch · concept mockup'}],
+              ['quote','A heart-health brand that feels like everyday joy, not medicine.']]}},
+  {id:'digital-australia', hidden:true, kind:'project', dur:12, title:'Digital Channels, Australia', client:'TBC', year:'2016–2018', role:'Digital Creative Director', markets:'Australia',
     scale:'Apps, landing pages, social', line:'Digital creative direction across apps, web and social.', tracks:['design','dir'],
     led:['Team across UX, UI and motion','Digital channel strategy'], made:['UX flows','UI design','Prototypes']},
-  {id:'rebrand', kind:'project', dur:12, title:'Rebrand', client:'TBC', year:'TBC', role:'Creative Director', markets:'TBC',
+  {id:'rebrand', hidden:true, kind:'project', dur:12, title:'Rebrand', client:'TBC', year:'TBC', role:'Creative Director', markets:'TBC',
     scale:'Identity system, rollout', line:'A brand rebuilt from strategy to every touchpoint.', tracks:['dir','design'],
     led:['Brand strategy and idea','Identity system'], made:['Art direction','Key visuals']},
-  {id:'brand-from-zero', kind:'project', dur:12, title:'Brand & Product', client:'TBC', year:'TBC', role:'Creative Director', markets:'TBC',
-    scale:'Name, identity, packaging, launch', line:'A brand and product built from zero.', tracks:['dir','design'],
-    led:['Brand creation','Launch campaign'], made:['Product photography','Packaging design']},
-  {id:'photography', kind:'photo', dur:10, title:'Photography', client:'Personal + professional', year:'Various', role:'Photographer', markets:'—',
-    scale:'Editorial, product, portrait', line:"Personal editorial for T‑Michael, featured on Vogue's Instagram.", tracks:['design'], marker:'◆ Vogue feature'},
-  {id:'kids-app', kind:'project', dur:12, title:'Yummo Adventures', client:'Cenovis · Pusher, Sydney', year:'2012', role:'Digital Art Director', markets:'Australia',
+  {id:'photography', kind:'project', dur:10, title:'Personal Work', client:'Personal', year:'Ongoing', role:'Director · DOP · Editor', markets:'—',
+    scale:'Films, reels and photography', line:"Films, reels and photographs I shoot and edit for myself.", tracks:['film','design'], marker:'◆ Vogue feature',
+    led:['Every idea, from scratch'], made:['Filming and drone','Editing and colour grade','Photography'],
+    imgs:['media/personal/vig-00.jpg'], loop:'video/personal/vigeland-cover-loop.mp4',
+    media:[['w3','Vigeland in winter · frame 1',1.78,false,'media/personal/vig-00.jpg'],['w3','Vigeland in winter · frame 2',1.78,false,'media/personal/vig-02.jpg'],['w3','Vigeland in winter · frame 3',1.78,false,'media/personal/vig-04.jpg'],['w3','Vigeland in winter · frame 4',1.78,false,'media/personal/vig-05.jpg'],['w3','Vigeland in winter · frame 5',1.78,false,'media/personal/vig-06.jpg'],['w3','Vigeland in winter · frame 6',1.78,false,'media/personal/vig-07.jpg'],['w3','Vigeland in winter · frame 7',1.78,false,'media/personal/vig-08.jpg'],['w3','Vigeland in winter · frame 8',1.78,false,'media/personal/vig-09.jpg'],['w3','Vigeland in winter · frame 9',1.78,false,'media/personal/vig-10.jpg']],
+    media:[['w3','Vigeland in winter',1.78,false,'media/personal/vig-00.jpg']],
+    hub:{
+      bins:[['all','All work'],['films','Films'],['reels','Reels'],['photo-personal','Photography · personal'],['photo-pro','Photography · professional'],['drone','Drone photography']],
+      items:[
+        {bin:'films', type:'video', title:'Vigeland in winter', year:'', place:'Oslo, Norway', kind:'Hyperlapse film', dur:'0:55', role:'Shot, edited and graded', poster:'media/personal/vig-00.jpg', prev:'video/personal/vigeland-winter-prev.mp4', src:'video/personal/vigeland-winter.mp4',
+          desc:'A winter walk through the Vigeland sculpture park, cut as a hyperlapse: granite figures, the Monolith and the bronze children under shifting snow light.'},
+        {bin:'drone', type:'gallery', title:'Drone photography', kind:'Top-down drone photographs', place:'', year:'', role:'Shot and edited', poster:'media/personal/drone/drone-01-island.jpg', photos:['media/personal/drone/drone-01-island.jpg','media/personal/drone/drone-02-twist-bridge.jpg','media/personal/drone/drone-03-towers.jpg','media/personal/drone/drone-04-coast.jpg','media/personal/drone/drone-05-bridge-car.jpg','media/personal/drone/drone-06-forest-stream.jpg'],
+          desc:'Looking straight down: a football pitch on a rocky island, a twisting metal bridge, two concrete towers, a winter coastline, a road bridge over green water and a frozen stream in the forest.'}
+      ]},
+    visual:{dark:'#121A24', mid:'#3E5A72', light:'#DCE3EA', ink:'#F2F5F8',
+      slate:[['Type','Films · reels · photos'],['Made','Shot, cut and graded by me'],['Client','None'],['Home','Instagram'],['Year','Ongoing']],
+      idea:'No brief and no client: the projects I shoot on my own time.',
+      blocks:[['hero','media/personal/vig-00.jpg',{pos:'50% 60%', loop:'video/personal/vigeland-cover-loop.mp4'}],['hub','Personal bin'],
+              ['quote','Personal work is where the next idea starts.','More films and reels on Instagram.']]}},
+  {id:'fox-sports', kind:'project', dur:12, title:'Fox Sports Australia', client:'Fox Sports Australia', year:'2018', role:'Digital Creative Director', markets:'Australia',
+    scale:'Fox Footy app · UX, UI, design system', line:'The Fox Footy app: AFL news, live scores and stats, built around your team.', tracks:['design','dir'],
+    led:['App UX and the onboarding journey','The design system: type, colour and icons'],
+    made:['UI design for every screen','Stories, news, live scores, player profiles and stats'],
+    hero:['hero','Fox Footy app',1.47,false,'media/fox-sports/fs-phones.jpg'],
+    story:[['Challenge',"Fox Footy needed one app for AFL fans that is worth opening every day of the season, not only on match day."],
+           ['Idea',"Fans choose their team the first time they open the app. From then on, the news, stories, live scores and stats are built around that team."],
+           ['What I delivered',"The UX and UI for the whole app: onboarding, stories, news, live scores, player profiles and stats, plus the design system behind it."]],
+    media:[['w6','Fox Footy app',1.47,false,'media/fox-sports/fs-phones.jpg'],['w3','Choose your team · onboarding',1.57,false,'media/fox-sports/fs-onboarding.jpg'],['w3','Design system',1.16,false,'media/fox-sports/fs-system.jpg'],
+           ['w6','Fox Footy stories',1.65,false,'media/fox-sports/fs-stories.jpg'],['w3','Latest news',0.69,false,'media/fox-sports/fs-news.jpg'],['w3','Live scores',0.89,false,'media/fox-sports/fs-live.jpg'],
+           ['w3','Player profile',0.91,false,'media/fox-sports/fs-profile.jpg'],['w3','Stats',1.62,false,'media/fox-sports/fs-stats.jpg'],['w6','Every screen',0.96,false,'media/fox-sports/fs-grid.jpg']],
+    hub:{
+      bins:[['all','All work'],['afl','AFL app'],['nrl','NRL app'],['branded','Branded content']],
+      items:[
+        {bin:'afl', type:'gallery', title:'Choose your team · design system', kind:'AFL app · onboarding and system', place:'Australia', year:'2018', role:'UX · UI · design system', poster:'media/fox-sports/fs-onboarding.jpg',
+          photos:['media/fox-sports/fs-onboarding.jpg','media/fox-sports/fs-system.jpg'], desc:'Onboarding lets fans pick their teams once, and the app follows them from then on. The design system behind it: Roboto and Georgia type, a navy and red palette, and one line-icon set.'},
+        {bin:'afl', type:'gallery', title:'Stories, news and live scores', kind:'AFL app · daily content', place:'Australia', year:'2018', role:'UX · UI', poster:'media/fox-sports/fs-stories.jpg',
+          photos:['media/fox-sports/fs-stories.jpg','media/fox-sports/fs-news.jpg','media/fox-sports/fs-live.jpg'], desc:'Highlighted stories for your team, a personalised news feed, and live AFL scores with win probability and the score worm.'},
+        {bin:'afl', type:'gallery', title:'Player profiles and stats', kind:'AFL app · stats', place:'Australia', year:'2018', role:'UX · UI', poster:'media/fox-sports/fs-profile.jpg',
+          photos:['media/fox-sports/fs-profile.jpg','media/fox-sports/fs-stats.jpg','media/fox-sports/fs-grid.jpg'], desc:'Player profiles with career numbers and per-game rings, daily top players and teams, head-to-head comparisons, and the full set of screens.'},
+        {bin:'nrl', type:'video', title:'NRL stories', kind:'NRL app · story format', place:'Australia', year:'2018', dur:'0:14', badge:'Stories · 0:14', role:'UX · UI', poster:'media/posters/fs-league-stories-f0.jpg', prev:'video/fox-sports/fs-league-stories.mp4', src:'video/fox-sports/fs-league-stories.mp4',
+          desc:'The story format brought to rugby league: breaking news, team announcements, player news and live scores, each a tap away.'}
+      ]},
+    visual:{dark:'#0B2343', mid:'#C8102E', light:'#EEF2F6', ink:'#FFFFFF',
+      slate:[['Client','Fox Sports Australia'],['Product','Fox Footy app'],['Scope','UX · UI · design system'],['Market','Australia'],['Year','2018']],
+      idea:'Choose your team once, and the whole app follows it.',
+      quote:'News, live scores and stats for real footy fans.',
+      blocks:[['hero','media/fox-sports/fs-phones.jpg',{fit:true, bg:'#021E3A'}],['idea',{src:'media/fox-sports/fs-onboarding.jpg',fit:true,bg:'#FFFFFF'}],['case'],['hub','Fox Sports bin']]}},
+{id:'kids-app', kind:'project', dur:12, title:'Yummo Adventures', client:'Cenovis · Pusher, Sydney', year:'2012', role:'Digital Art Director', markets:'Australia',
     scale:'Tablet storybook app · 4 games', line:'A Word document in. A whole world out.', tracks:['film','design'],
     led:['The creative idea: turning a script into an app world','Concepts for all four games'],
     made:['Character design','Illustration of every character and world','Storyboards','Animation of the stories and characters'],
@@ -1035,9 +1501,12 @@ const SEGS = [
               ['list',{src:'kids/03-story-scenes-grid.jpg',fit:true,bg:'#FAEFD2'},['Idea','Characters','Storyboards','Animation','+ 4 games'],4,'Everything beyond the script, made by hand.','Made by hand']]}},
   {id:'end', kind:'end', dur:6, title:'Before you go', tracks:['dir'], imgs:['media/showreel-poster-v2.jpg']}
 ];
+// unfinished projects stay in the data but are hidden until they have real content
+const SEGS = SEGS_ALL.filter(s => !s.hidden);
 let acc = 0;
 SEGS.forEach((s,i) => { s.start = acc; acc += s.dur; s.i = i; });
 const TOTAL = acc;
+SEGS_ALL.forEach(s => { if (s.year === 'TBC') s.year = ''; });
 const PROJECTS = SEGS.filter(s => s.kind === 'project' || s.kind === 'photo');
 PROJECTS.forEach((p,i) => p.n = String(i+1).padStart(2,'0'));
 
@@ -1095,10 +1564,12 @@ const scrollFromSec = sec => sec / TOTAL * maxScroll();
 const segAt = sec => SEGS.find(s => sec >= s.start && sec < s.start + s.dur) || SEGS[SEGS.length-1];
 
 let curSeg = -1;
+// land on the clip's first frame, so a film that starts playing there picks up exactly where the scrub frame is
+const clipStart = s => s.kind === 'intro' ? 0 : s.start + Math.min(.08, s.dur * .01);
 function jumpTo(i){
   const s = SEGS[i];
   stopPlay();
-  scrollTo({top: scrollFromSec(s.start + (s.kind === 'intro' ? 0 : s.dur * 0.3)), behavior: reduce ? 'auto' : 'smooth'});
+  scrollTo({top: scrollFromSec(clipStart(s)), behavior: reduce ? 'auto' : 'smooth'});
 }
 
 /* ---------- monitor: canvas placeholder that scrubs with scroll ---------- */
@@ -1114,7 +1585,11 @@ function fitCanvas(){
 (() => {
   const rv = document.getElementById('reel'); if (!rv) return;
   rv.muted = true; rv.defaultMuted = true; rv.playsInline = true; rv.setAttribute('muted', ''); rv.setAttribute('playsinline', '');
-  const tryPlay = () => { if (reduce || !document.querySelector('.screen.intro')) return; const pr = rv.play(); if (pr) pr.catch(() => rv.classList.add('blocked')); };
+  // the opening reel always autoplays (silent loop), also for reduced-motion users: it's the first frame of the site, not decoration
+  const tryPlay = () => { if (!document.querySelector('.screen.intro') || !rv.paused) return; const pr = rv.play(); if (pr) pr.catch(() => rv.classList.add('blocked')); };
+  tryPlay(); rv.addEventListener('canplay', tryPlay);
+  addEventListener('splashdone', tryPlay); addEventListener('pageshow', tryPlay); addEventListener('focus', tryPlay);
+  let tries = 0; const retry = setInterval(() => { tries++; tryPlay(); if (!rv.paused || tries > 20) clearInterval(retry); }, 400);
   rv.addEventListener('playing', () => rv.classList.remove('blocked'));
   rv.addEventListener('pause', () => { if (document.querySelector('.screen.intro') && !document.hidden) setTimeout(() => { if (rv.paused) rv.classList.add('blocked'); }, 120); });
   rv.addEventListener('loadeddata', tryPlay);
@@ -1250,7 +1725,7 @@ function inspectorFor(seg){
   return `
     <div><div class="insp-num">CLIP ${seg.n} / ${String(PROJECTS.length).padStart(2,'0')}</div><h3 class="insp-title">${seg.title}</h3></div>
     <p class="insp-line">${seg.line}</p>
-    <dl class="kv"><dt>Client</dt><dd>${seg.client}</dd><dt>Year</dt><dd>${seg.year}</dd><dt>Role</dt><dd>${seg.role}</dd><dt>Scale</dt><dd>${seg.scale}</dd></dl>
+    <dl class="kv"><dt>Client</dt><dd>${seg.client}</dd>${seg.year ? `<dt>Year</dt><dd>${seg.year}</dd>` : ''}<dt>Role</dt><dd>${seg.role}</dd><dt>Scale</dt><dd>${seg.scale}</dd></dl>
     <div class="tags">${seg.tracks.map(t => `<span class="tag"><i style="background:${TC[t].c}"></i>${TC[t].name}</span>`).join('')}</div>
     `;
 }
@@ -1287,7 +1762,12 @@ function frame(){
     screen.classList.toggle('endcard', seg.kind === 'end');
     // the reel only plays while the intro is on screen
     const rv = $('#reel');
-    if (rv) { if (seg.kind === 'intro' && !reduce) { const pr = rv.play(); if (pr) pr.catch(() => rv.classList.add('blocked')); } else rv.pause(); }
+    if (rv) { if (seg.kind === 'intro') { if (rv.paused) { const pr = rv.play(); if (pr) pr.catch(() => rv.classList.add('blocked')); } } else rv.pause(); }
+    if (clipMode !== null && clipMode !== seg.i) exitClip();
+    const cvv = $('#coverVid');
+    if (seg.loop && !reduce) { cvv.style.objectFit = seg.loopFit || 'cover'; cvv.style.objectPosition = seg.loopPos || '50% 50%'; cvv.style.background = seg.loopBg || 'transparent'; if (cvv.getAttribute('src') !== seg.loop) { cvv.src = seg.loop; cvv.poster = f0(seg.loop) || (seg.imgs ? seg.imgs[0] : ''); }
+      cvv.muted = true; cvv.playsInline = true; const pr = cvv.play(); if (pr) pr.catch(() => {}); screen.classList.add('loop-cover'); }
+    else if (screen.classList.contains('loop-cover')) { screen.classList.remove('loop-cover'); cvv.pause(); }
     clipEls.forEach(c => c.el.classList.toggle('active', c.seg === seg.i));
   }
   const fr = $('#fr'); if (fr) fr.textContent = `FRAME ${String(Math.floor(t*seg.dur*25)).padStart(4,'0')} / ${String(seg.dur*25).padStart(4,'0')}`;
@@ -1359,29 +1839,66 @@ lanes.addEventListener('click', e => { if (suppressClick) { e.stopPropagation();
 
 /* ---------- play / transport ---------- */
 let playing = false, lastT = 0;
-function step(ts){
-  if (!playing) return;
-  const dt = lastT ? (ts - lastT) / 1000 : 0; lastT = ts;
-  const pxPerSec = maxScroll() / TOTAL;
-  scrollTo(0, scrollY + pxPerSec * dt);
-  if (scrollY >= maxScroll() - 1) return stopPlay();
-  requestAnimationFrame(step);
+/* ---------- editor transport ----------
+   Play starts exactly where the playhead is and moves it forward in real time (1 s of timeline = 1 s of film).
+   Clips with a film show the film frame for that spot; other clips show their stills. Pause freezes on that frame.
+   Next / Prev jump to the next clip's first frame and keep playing. Any scroll, drag or wheel stops and returns to scrubbing. */
+let clipMode = null, clipWait = 0, playBase = 0, playSec0 = 0;
+const clipVid = $('#clipVid');
+/* every video uses its exact first frame as poster, so the still and the first played frame are identical: no jump */
+const STRATOS = {"title":{"d":"M33 -564C33 -462 77 -403 142 -353L222 -292C274 -252 305 -229 305 -178C305 -142 282 -120 245 -120C209 -120 185 -148 185 -192V-250H25V-185C25 -56 124 15 245 15C367 15 465 -55 465 -198C465 -295 417 -356 353 -405L270 -468C221 -505 193 -527 193 -576C193 -611 214 -630 244 -630C277 -630 298 -609 298 -562V-510H455V-565C455 -700 362 -765 244 -765C128 -765 33 -708 33 -564ZM735 -186V-370H850V-500H735V-645H565V-500H500V-370H565V-178C565 -32 648 10 761 10C794 10 830 5 850 -2V-134C833 -128 812 -125 795 -125C754 -125 735 -144 735 -186ZM1095 -250C1095 -314 1137 -350 1211 -350C1231 -350 1249 -347 1263 -342V-508C1257 -510 1247 -510 1238 -510C1169 -510 1115 -473 1085 -406V-500H925V0H1095ZM1624 0H1786V-339C1786 -463 1677 -510 1558 -510C1438 -510 1321 -459 1321 -326H1481C1481 -369 1504 -393 1550 -393C1589 -393 1616 -375 1616 -342C1616 -247 1306 -340 1306 -133C1306 -35 1386 10 1465 10C1535 10 1593 -16 1624 -79ZM1472 -149C1472 -202 1562 -192 1619 -222V-192C1619 -134 1579 -104 1527 -104C1497 -104 1472 -119 1472 -149ZM2078 -186V-370H2193V-500H2078V-645H1908V-500H1843V-370H1908V-178C1908 -32 1991 10 2104 10C2137 10 2173 5 2193 -2V-134C2176 -128 2155 -125 2138 -125C2097 -125 2078 -144 2078 -186ZM2508 10C2660 10 2773 -95 2773 -250C2773 -405 2660 -510 2508 -510C2356 -510 2243 -405 2243 -250C2243 -95 2356 10 2508 10ZM2508 -138C2449 -138 2406 -183 2406 -250C2406 -317 2449 -362 2508 -362C2568 -362 2611 -317 2611 -250C2611 -183 2568 -138 2508 -138ZM3277 -152C3277 -360 2988 -281 2988 -361C2988 -386 3011 -400 3046 -400C3085 -400 3113 -375 3113 -341H3268C3268 -436 3172 -510 3043 -510C2924 -510 2832 -452 2832 -353C2832 -145 3118 -231 3118 -142C3118 -114 3095 -99 3056 -99C3012 -99 2978 -121 2978 -165H2823C2823 -54 2925 10 3058 10C3184 10 3277 -49 3277 -152Z","w":3302,"b":[25,-765,3277,15]},"vert":{"d":"M498 -750H397L255 -80L113 -750H12L180 0H330ZM634 -609C673 -609 700 -638 700 -676C700 -714 673 -742 634 -742C596 -742 568 -714 568 -676C568 -638 596 -609 634 -609ZM684 0V-500H584V0ZM960 -171V-412H1104V-500H960V-648H860V-500H778V-412H860V-165C860 -29 930 10 1026 10C1055 10 1086 4 1104 -2V-91C1087 -85 1067 -82 1045 -82C987 -82 960 -109 960 -171ZM1535 0H1633V-350C1633 -466 1533 -510 1425 -510C1315 -510 1211 -461 1211 -332H1315C1315 -397 1360 -430 1425 -430C1486 -430 1533 -403 1533 -354C1533 -240 1196 -348 1196 -132C1196 -33 1277 10 1366 10C1438 10 1502 -18 1535 -84ZM1298 -138C1298 -222 1450 -201 1535 -242V-206C1535 -119 1463 -74 1386 -74C1335 -74 1298 -95 1298 -138ZM2227 -250C2227 -403 2123 -510 1981 -510C1839 -510 1735 -403 1735 -250C1735 -97 1839 10 1981 10C2096 10 2183 -47 2214 -150H2106C2086 -105 2046 -78 1985 -78C1901 -78 1845 -129 1833 -216H2225C2226 -227 2227 -238 2227 -250ZM1981 -422C2061 -422 2116 -372 2128 -288H1834C1846 -372 1900 -422 1981 -422ZM2680 0H2780V-750H2680V-432H2438V-750H2338V0H2438V-340H2680ZM3383 -250C3383 -403 3279 -510 3137 -510C2995 -510 2891 -403 2891 -250C2891 -97 2995 10 3137 10C3252 10 3339 -47 3370 -150H3262C3242 -105 3202 -78 3141 -78C3057 -78 3001 -129 2989 -216H3381C3382 -227 3383 -238 3383 -250ZM3137 -422C3217 -422 3272 -372 3284 -288H2990C3002 -372 3056 -422 3137 -422ZM3807 0H3905V-350C3905 -466 3805 -510 3697 -510C3587 -510 3483 -461 3483 -332H3587C3587 -397 3632 -430 3697 -430C3758 -430 3805 -403 3805 -354C3805 -240 3468 -348 3468 -132C3468 -33 3549 10 3638 10C3710 10 3774 -18 3807 -84ZM3570 -138C3570 -222 3722 -201 3807 -242V-206C3807 -119 3735 -74 3658 -74C3607 -74 3570 -95 3570 -138ZM4144 -251C4144 -354 4200 -406 4296 -406C4316 -406 4334 -403 4349 -398V-507C4341 -509 4329 -510 4317 -510C4241 -510 4180 -475 4144 -410V-500H4044V0H4144ZM4575 -171V-412H4719V-500H4575V-648H4475V-500H4393V-412H4475V-165C4475 -29 4545 10 4641 10C4670 10 4701 4 4719 -2V-91C4702 -85 4682 -82 4660 -82C4602 -82 4575 -109 4575 -171Z","w":4763,"b":[12,-750,4719,10]},"lower":{"d":"M387 0H485V-350C485 -466 385 -510 277 -510C167 -510 63 -461 63 -332H167C167 -397 212 -430 277 -430C338 -430 385 -403 385 -354C385 -240 48 -348 48 -132C48 -33 129 10 218 10C290 10 354 -18 387 -84ZM150 -138C150 -222 302 -201 387 -242V-206C387 -119 315 -74 238 -74C187 -74 150 -95 150 -138ZM1128 -250C1128 -403 1025 -510 888 -510C821 -510 763 -478 724 -425V-750H624V0H724V-75C763 -22 821 10 888 10C1025 10 1128 -97 1128 -250ZM876 -418C963 -418 1028 -351 1028 -250C1028 -149 963 -82 876 -82C789 -82 724 -149 724 -250C724 -351 789 -418 876 -418ZM1594 -301H1698C1686 -426 1583 -510 1451 -510C1308 -510 1202 -403 1202 -250C1202 -97 1308 10 1451 10C1587 10 1692 -78 1700 -210H1596C1586 -127 1524 -82 1451 -82C1366 -82 1302 -149 1302 -250C1302 -351 1366 -418 1451 -418C1523 -418 1584 -377 1594 -301ZM2178 0H2278V-750H2178V-425C2139 -478 2081 -510 2014 -510C1877 -510 1774 -403 1774 -250C1774 -97 1877 10 2014 10C2081 10 2139 -22 2178 -75ZM2026 -418C2113 -418 2178 -351 2178 -250C2178 -149 2113 -82 2026 -82C1939 -82 1874 -149 1874 -250C1874 -351 1939 -418 2026 -418ZM2881 -250C2881 -403 2777 -510 2635 -510C2493 -510 2389 -403 2389 -250C2389 -97 2493 10 2635 10C2750 10 2837 -47 2868 -150H2760C2740 -105 2700 -78 2639 -78C2555 -78 2499 -129 2487 -216H2879C2880 -227 2881 -238 2881 -250ZM2635 -422C2715 -422 2770 -372 2782 -288H2488C2500 -372 2554 -422 2635 -422ZM3124 -575C3124 -638 3159 -668 3217 -668C3239 -668 3260 -665 3278 -659V-751C3259 -757 3234 -760 3208 -760C3101 -760 3024 -695 3024 -578V-500H2938V-412H3024V0H3124V-412H3268V-500H3124ZM3839 4V-500H3739V-425C3700 -478 3642 -510 3575 -510C3438 -510 3335 -403 3335 -250C3335 -97 3438 10 3575 10C3642 10 3700 -22 3739 -75V4C3739 100 3685 168 3593 168C3515 168 3461 119 3448 44H3347C3365 173 3462 260 3593 260C3730 260 3839 156 3839 4ZM3587 -82C3500 -82 3435 -149 3435 -250C3435 -351 3500 -418 3587 -418C3674 -418 3739 -351 3739 -250C3739 -149 3674 -82 3587 -82ZM4087 -273C4087 -372 4133 -422 4208 -422C4283 -422 4329 -372 4329 -273V0H4429V-293C4429 -440 4348 -510 4239 -510C4173 -510 4118 -479 4087 -421V-750H3987V0H4087ZM4622 -609C4661 -609 4688 -638 4688 -676C4688 -714 4661 -742 4622 -742C4584 -742 4556 -714 4556 -676C4556 -638 4584 -609 4622 -609ZM4672 0V-500H4572V0ZM4870 -609C4909 -609 4936 -638 4936 -676C4936 -714 4909 -742 4870 -742C4832 -742 4804 -714 4804 -676C4804 -638 4832 -609 4870 -609ZM4820 87C4820 144 4791 158 4747 158C4734 158 4721 157 4710 155V246C4718 248 4740 250 4760 250C4852 250 4920 209 4920 89V-500H4820ZM5407 0H5534L5281 -272L5516 -500H5383L5168 -278V-750H5068V0H5168V-263ZM5720 0V-750H5620V0ZM5968 -287C5968 -377 6009 -422 6076 -422C6143 -422 6184 -377 6184 -287V0H6284V-287C6284 -377 6325 -422 6393 -422C6460 -422 6500 -377 6500 -287V0H6600V-307C6600 -444 6525 -510 6424 -510C6352 -510 6294 -476 6265 -411C6236 -478 6178 -510 6107 -510C6047 -510 5997 -482 5968 -430V-500H5868V0H5968ZM6843 -273C6843 -372 6889 -422 6964 -422C7039 -422 7085 -372 7085 -273V0H7185V-293C7185 -440 7104 -510 6995 -510C6929 -510 6874 -479 6843 -421V-500H6743V0H6843ZM7544 10C7689 10 7797 -97 7797 -250C7797 -403 7689 -510 7544 -510C7399 -510 7291 -403 7291 -250C7291 -97 7399 10 7544 10ZM7544 -82C7457 -82 7391 -149 7391 -250C7391 -351 7457 -418 7544 -418C7631 -418 7697 -351 7697 -250C7697 -149 7631 -82 7544 -82ZM8172 10C8309 10 8412 -97 8412 -250C8412 -403 8309 -510 8172 -510C8105 -510 8047 -478 8008 -425V-500H7908V250H8008V-75C8047 -22 8105 10 8172 10ZM8160 -82C8073 -82 8008 -149 8008 -250C8008 -351 8073 -418 8160 -418C8247 -418 8312 -351 8312 -250C8312 -149 8247 -82 8160 -82ZM8990 -500H8890V-425C8851 -478 8793 -510 8726 -510C8589 -510 8486 -403 8486 -250C8486 -97 8589 10 8726 10C8793 10 8851 -22 8890 -75V250H8990ZM8738 -82C8651 -82 8586 -149 8586 -250C8586 -351 8651 -418 8738 -418C8825 -418 8890 -351 8890 -250C8890 -149 8825 -82 8738 -82ZM9238 -251C9238 -354 9294 -406 9390 -406C9410 -406 9428 -403 9443 -398V-507C9435 -509 9423 -510 9411 -510C9335 -510 9274 -475 9238 -410V-500H9138V0H9238ZM9927 -141C9927 -345 9622 -256 9622 -367C9622 -407 9658 -430 9712 -430C9770 -430 9813 -395 9813 -347H9917C9917 -439 9829 -510 9712 -510C9604 -510 9521 -454 9521 -363C9521 -162 9824 -258 9824 -137C9824 -92 9788 -69 9727 -69C9663 -69 9615 -100 9615 -161H9511C9511 -52 9604 10 9727 10C9843 10 9927 -47 9927 -141ZM10173 -171V-412H10317V-500H10173V-648H10073V-500H9991V-412H10073V-165C10073 -29 10143 10 10239 10C10268 10 10299 4 10317 -2V-91C10300 -85 10280 -82 10258 -82C10200 -82 10173 -109 10173 -171ZM10767 0H10867V-500H10767V-229C10767 -129 10722 -78 10649 -78C10575 -78 10530 -129 10530 -229V-500H10430V-209C10430 -60 10511 10 10618 10C10683 10 10736 -21 10767 -80ZM11431 -500H11327L11191 -80L11055 -500H10951L11121 0H11261ZM12191 -500H12095L11992 -87L11887 -500H11760L11655 -87L11552 -500H11456L11591 0H11717L11824 -413L11930 0H12056ZM12605 0H12722L12526 -256L12712 -500H12595L12469 -330L12337 -500H12220L12406 -259L12210 0H12327L12461 -185ZM13024 56 13221 -500H13121L12977 -81L12832 -500H12732L12930 55C12898 133 12864 170 12801 170C12777 170 12754 165 12735 159V247C12754 253 12782 258 12810 258C12933 258 12982 175 13024 56ZM13668 -88H13363L13648 -386V-500H13271V-412H13551L13266 -114V0H13668Z","w":13697,"b":[48,-760,13668,260]},"nums":{"d":"M275 10C407 10 486 -71 486 -236V-514C486 -678 407 -760 275 -760C144 -760 64 -678 64 -514V-236C64 -71 144 10 275 10ZM275 -82C205 -82 164 -123 164 -236V-514C164 -626 206 -668 275 -668C344 -668 386 -626 386 -514V-236C386 -123 344 -82 275 -82ZM804 -699C804 -628 775 -600 704 -600H661V-516H804V0H904V-750H804ZM1566 -551C1566 -689 1480 -760 1374 -760C1266 -760 1180 -690 1180 -550V-484H1280V-542C1280 -636 1318 -668 1374 -668C1427 -668 1466 -634 1466 -551C1466 -368 1174 -288 1174 -50V0H1576V-92H1282C1308 -255 1566 -344 1566 -551ZM2146 -189V-233C2146 -314 2103 -369 2038 -396C2091 -423 2126 -473 2126 -544V-580C2126 -697 2040 -760 1935 -760C1828 -760 1742 -698 1742 -582V-546H1842V-573C1842 -640 1881 -668 1935 -668C1989 -668 2026 -640 2026 -571V-541C2026 -467 1991 -436 1935 -436H1879V-336H1935C2003 -336 2046 -303 2046 -220V-198C2046 -117 2003 -82 1935 -82C1867 -82 1822 -118 1822 -200V-235H1722V-191C1722 -60 1817 10 1935 10C2052 10 2146 -60 2146 -189ZM2250 -230V-138H2502V0H2602V-138H2698V-230H2602V-750H2451ZM2333 -230 2502 -672V-230ZM3026 -422C3086 -422 3126 -385 3126 -286V-212C3126 -122 3085 -82 3026 -82C2963 -82 2924 -121 2924 -216V-228H2824V-200C2824 -63 2913 10 3026 10C3137 10 3226 -65 3226 -212V-292C3226 -435 3166 -510 3052 -510C2997 -510 2955 -485 2930 -446V-658H3208V-750H2834V-345H2930C2937 -386 2966 -422 3026 -422ZM3786 -218V-238C3786 -390 3704 -466 3601 -466C3545 -466 3496 -444 3464 -388V-514C3464 -624 3508 -668 3575 -668C3639 -668 3678 -630 3678 -538V-529H3778V-546C3778 -686 3690 -760 3575 -760C3455 -760 3364 -678 3364 -522V-228C3364 -72 3455 10 3575 10C3695 10 3786 -69 3786 -218ZM3464 -237C3464 -335 3507 -374 3575 -374C3645 -374 3686 -335 3686 -237V-219C3686 -123 3643 -82 3575 -82C3507 -82 3464 -122 3464 -219ZM4150 -51C4150 -325 4219 -438 4316 -625V-750H3934V-658H4234C4136 -475 4050 -328 4050 -34V0H4150ZM4890 -191V-235C4890 -316 4846 -372 4781 -400C4833 -427 4868 -476 4868 -546V-582C4868 -698 4782 -760 4675 -760C4568 -760 4482 -698 4482 -582V-546C4482 -476 4517 -427 4569 -400C4504 -372 4460 -316 4460 -235V-191C4460 -60 4556 10 4675 10C4794 10 4890 -60 4890 -191ZM4582 -573C4582 -640 4621 -668 4675 -668C4730 -668 4768 -640 4768 -573V-547C4768 -475 4732 -444 4675 -444C4619 -444 4582 -475 4582 -547ZM4560 -234C4560 -318 4606 -352 4675 -352C4745 -352 4790 -318 4790 -234V-200C4790 -118 4745 -82 4675 -82C4606 -82 4560 -118 4560 -200ZM5436 -228V-522C5436 -678 5345 -760 5225 -760C5105 -760 5014 -681 5014 -532V-512C5014 -360 5096 -284 5199 -284C5255 -284 5304 -306 5336 -362V-236C5336 -126 5292 -82 5225 -82C5161 -82 5122 -120 5122 -212V-221H5022V-204C5022 -64 5110 10 5225 10C5345 10 5436 -72 5436 -228ZM5336 -513C5336 -415 5293 -376 5225 -376C5155 -376 5114 -415 5114 -513V-531C5114 -627 5157 -668 5225 -668C5293 -668 5336 -628 5336 -531ZM5909 -355C5997 -355 6061 -417 6061 -555C6061 -692 5997 -756 5909 -756C5821 -756 5756 -692 5756 -555C5756 -417 5821 -355 5909 -355ZM5843 0H5903L6423 -750H6363ZM5909 -427C5864 -427 5836 -466 5836 -555C5836 -645 5864 -686 5909 -686C5954 -686 5981 -645 5981 -555C5981 -466 5954 -427 5909 -427ZM6357 6C6445 6 6509 -56 6509 -194C6509 -331 6445 -395 6357 -395C6269 -395 6204 -331 6204 -194C6204 -56 6269 6 6357 6ZM6357 -66C6312 -66 6284 -105 6284 -194C6284 -284 6312 -325 6357 -325C6402 -325 6429 -284 6429 -194C6429 -105 6402 -66 6357 -66ZM7154 0H7244V-348H7334V-439H7035C6978 -439 6938 -468 6938 -544V-570C6938 -639 6974 -668 7031 -668C7089 -668 7124 -639 7124 -570V-530H7224V-578C7224 -697 7140 -760 7031 -760C6921 -760 6838 -697 6838 -578V-544C6838 -472 6873 -423 6927 -396C6862 -369 6818 -314 6818 -234V-198C6818 -59 6888 10 7012 10C7080 10 7127 -16 7154 -68ZM7031 -81C6955 -81 6918 -114 6918 -199V-233C6918 -316 6965 -348 7033 -348H7144V-198C7144 -116 7105 -81 7031 -81ZM7672 -285C7672 -110 7726 47 7826 180H7910C7812 49 7764 -110 7764 -285C7764 -460 7812 -619 7910 -750H7826C7726 -617 7672 -460 7672 -285ZM8390 -285C8390 -460 8336 -617 8236 -750H8152C8250 -619 8298 -460 8298 -285C8298 -110 8250 49 8152 180H8236C8336 47 8390 -110 8390 -285Z","w":8486,"b":[64,-760,8390,180]},"upper":{"d":"M12 0H113L152 -184H358L397 0H498L330 -750H180ZM172 -276 255 -670 338 -276ZM584 0H809C932 0 1016 -74 1016 -210V-230C1016 -320 970 -378 900 -405C959 -431 996 -479 996 -556V-566C996 -686 912 -750 789 -750H584ZM779 -658C854 -658 896 -628 896 -558V-548C896 -470 852 -439 781 -439H684V-658ZM799 -348C872 -348 916 -315 916 -229V-219C916 -130 874 -92 799 -92H684V-348ZM1466 -286V-246C1466 -126 1420 -82 1345 -82C1269 -82 1224 -126 1224 -246V-504C1224 -624 1270 -668 1345 -668C1421 -668 1466 -624 1466 -504V-474H1566V-504C1566 -675 1483 -760 1345 -760C1207 -760 1124 -675 1124 -504V-246C1124 -75 1207 10 1345 10C1483 10 1566 -75 1566 -246V-286ZM1911 -750H1704V0H1911C2051 0 2136 -81 2136 -250V-500C2136 -669 2051 -750 1911 -750ZM1911 -92H1804V-658H1911C1990 -658 2036 -617 2036 -500V-250C2036 -133 1988 -92 1911 -92ZM2274 0H2610V-92H2374V-340H2590V-432H2374V-658H2610V-750H2274ZM2728 0H2828V-320H3034V-412H2828V-658H3064V-750H2728ZM3358 -395V-303H3494V-238C3494 -127 3447 -82 3373 -82C3297 -82 3252 -126 3252 -246V-504C3252 -624 3298 -668 3373 -668C3449 -668 3494 -624 3494 -504V-474H3594V-504C3594 -675 3511 -760 3373 -760C3235 -760 3152 -675 3152 -504V-246C3152 -75 3229 10 3354 10C3424 10 3476 -23 3504 -89V0H3594V-395ZM4079 0H4179V-750H4079V-432H3837V-750H3737V0H3837V-340H4079ZM4427 0V-750H4327V0ZM4919 -92H4675V-750H4575V0H4919ZM5525 0H5625V-750H5451L5317 -132L5180 -750H5009V0H5101V-678L5252 0H5373L5525 -675ZM6215 -750H6123V-71L5940 -750H5773V0H5865V-687L6050 0H6215ZM6574 10C6712 10 6795 -74 6795 -246V-504C6795 -675 6712 -760 6574 -760C6436 -760 6353 -675 6353 -504V-246C6353 -74 6436 10 6574 10ZM6574 -82C6498 -82 6453 -125 6453 -246V-504C6453 -624 6499 -668 6574 -668C6650 -668 6695 -624 6695 -504V-246C6695 -125 6649 -82 6574 -82ZM6933 0H7033V-286H7150C7271 -286 7357 -360 7357 -496V-550C7357 -681 7271 -750 7150 -750H6933ZM7140 -658C7212 -658 7257 -625 7257 -540V-506C7257 -415 7212 -378 7140 -378H7033V-658ZM7463 0H7563V-367L7795 0H7915L7693 -339C7804 -345 7892 -406 7892 -530V-560C7892 -684 7804 -750 7683 -750H7463ZM7673 -658C7746 -658 7792 -629 7792 -550V-540C7792 -456 7746 -422 7673 -422H7563V-658ZM7994 -576C7994 -476 8049 -417 8117 -370L8196 -315C8247 -280 8285 -240 8285 -178C8285 -118 8246 -82 8184 -82C8123 -82 8083 -126 8083 -197V-246H7983V-190C7983 -61 8073 10 8184 10C8295 10 8385 -56 8385 -190C8385 -287 8330 -344 8263 -391L8182 -449C8133 -482 8094 -517 8094 -576C8094 -636 8130 -668 8183 -668C8239 -668 8274 -634 8274 -557V-514H8374V-560C8374 -695 8290 -760 8183 -760C8079 -760 7994 -707 7994 -576ZM8434 -658H8591V0H8691V-658H8848V-750H8434ZM8927 -750V-231C8927 -68 9008 10 9143 10C9278 10 9359 -68 9359 -231V-750H9259V-231C9259 -121 9215 -82 9143 -82C9070 -82 9027 -121 9027 -231V-750ZM9926 -750H9825L9683 -80L9541 -750H9440L9608 0H9758ZM10678 -750H10578L10486 -99L10388 -750H10238L10140 -99L10048 -750H9948L10063 0H10213L10313 -664L10413 0H10563ZM10978 -302 11167 -750H11067L10928 -406L10789 -750H10689L10878 -302V0H10978ZM11584 -92H11296L11574 -632V-750H11207V-658H11481L11202 -118V0H11584Z","w":11608,"b":[12,-760,11584,10]},"A_Bold":{"d":"M5 0H169L187 -135H324L342 0H505L387 -750H123ZM206 -275 256 -642 305 -275Z","w":510,"b":[5,-750,505,0]},"a_Bold":{"d":"M346 0H508V-339C508 -463 399 -510 280 -510C160 -510 43 -459 43 -326H203C203 -369 226 -393 272 -393C311 -393 338 -375 338 -342C338 -247 28 -340 28 -133C28 -35 108 10 187 10C257 10 315 -16 346 -79ZM194 -149C194 -202 284 -192 341 -222V-192C341 -134 301 -104 249 -104C219 -104 194 -119 194 -149Z","w":550,"b":[28,-510,508,10]},"A_Regular":{"d":"M12 0H113L152 -184H358L397 0H498L330 -750H180ZM172 -276 255 -670 338 -276Z","w":510,"b":[12,-750,498,0]},"a_Regular":{"d":"M387 0H485V-350C485 -466 385 -510 277 -510C167 -510 63 -461 63 -332H167C167 -397 212 -430 277 -430C338 -430 385 -403 385 -354C385 -240 48 -348 48 -132C48 -33 129 10 218 10C290 10 354 -18 387 -84ZM150 -138C150 -222 302 -201 387 -242V-206C387 -119 315 -74 238 -74C187 -74 150 -95 150 -138Z","w":550,"b":[48,-510,485,10]},"A_Light":{"d":"M16 0H77L130 -212H380L433 0H494L301 -750H209ZM144 -267 255 -710 366 -267Z","w":510,"b":[16,-750,494,0]},"a_Light":{"d":"M416 0H475V-354C475 -467 379 -510 275 -510C169 -510 69 -462 69 -336H130C130 -419 191 -461 275 -461C355 -461 415 -426 415 -356C415 -214 54 -347 54 -128C54 -34 133 10 229 10C306 10 381 -24 416 -102ZM115 -131C115 -259 329 -206 416 -268V-206C416 -98 329 -41 239 -41C166 -41 115 -70 115 -131Z","w":550,"b":[54,-510,475,10]}};
+const FIRST_FRAMES = new Set(["vitaepro-summer-2026", "fs-league-stories", "winter-submissions", "vh-heart-char-loop", "hanna-maria-greece-2024", "still-got-it-2025", "showreel-loop-v2", "hm-cut-02-loop", "vh-some-loop", "vh-packshot-loop", "vh-reduce-loop", "vigeland-winter", "vigeland-winter-prev", "vigeland-cover-loop"]);
+const f0 = src => { const n = (src || '').split('/').pop().replace(/\.mp4$/, ''); return FIRST_FRAMES.has(n) ? 'media/posters/' + n + '-f0.jpg' : ''; };
+function firstFramePosters(root){ (root || document).querySelectorAll('video[src]').forEach(v => { const p = f0(v.getAttribute('src')); if (p && v.getAttribute('poster') !== p) v.setAttribute('poster', p); }); }
+firstFramePosters();
+['clipVid','coverVid'].forEach(id => { const v = $('#' + id); v.addEventListener('playing', () => v.classList.add('live')); v.addEventListener('emptied', () => v.classList.remove('live')); });
+const filmOf = sg => sg && sg.hero && sg.hero[5];
+// show the film of clip `sg` at `off` seconds into the clip; play it if the transport is running
+function syncFilm(sg, off, run){
+  const src = filmOf(sg); if (!src || reduce) { exitClip(); return; }
+  if (clipMode !== sg.i || clipVid.getAttribute('src') !== src) {
+    clipMode = sg.i;
+    if (clipVid.getAttribute('src') !== src) { clipVid.src = src; clipVid.poster = f0(src) || sg.hero[4] || ''; clipVid.classList.remove('live'); }
+    clipVid.muted = true; clipVid.defaultMuted = true; clipVid.playsInline = true;
+    try { clipVid.currentTime = off; } catch (_) {}
+    screen.classList.add('playing-clip');
+  } else if (Math.abs(clipVid.currentTime - off) > .35) { try { clipVid.currentTime = off; } catch (_) {} }
+  if (run) { if (clipVid.paused) { const pr = clipVid.play(); if (pr) pr.catch(() => {}); } }
+  else if (!clipVid.paused) clipVid.pause();
 }
-function startPlay(){ if (reduce) { jumpTo(Math.min(SEGS.length-1, curSeg+1)); return; } playing = true; lastT = 0; $('#tPlay').classList.add('on'); $('#icPlay').innerHTML = '<path d="M4 2h3v12H4zM9 2h3v12H9z"/>'; requestAnimationFrame(step); }
-function stopPlay(){ playing = false; $('#tPlay').classList.remove('on'); $('#icPlay').innerHTML = '<path d="M4 2l10 6-10 6z"/>'; }
+function exitClip(){ clearInterval(clipWait); if (clipMode === null) return; clipMode = null; screen.classList.remove('playing-clip'); clipVid.pause(); clipVid.classList.remove('live'); }
+function playTick(ts){
+  if (!playing) return;
+  const sec = Math.min(TOTAL - .01, playSec0 + (performance.now() - playBase) / 1000);
+  scrollTo(0, scrollFromSec(sec));
+  const sg = segAt(sec);
+  if (filmOf(sg)) syncFilm(sg, Math.max(0, sec - sg.start), true); else exitClip();
+  if (sec >= TOTAL - .02) return stopPlay();
+  requestAnimationFrame(playTick);
+}
+function setPlayUI(on){ $('#tPlay').classList.toggle('on', on); $('#icPlay').innerHTML = on ? '<path d="M4 2h3v12H4zM9 2h3v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>'; $('#tPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+function startPlay(fromSec){ playing = true; setPlayUI(true); playSec0 = fromSec != null ? fromSec : secFromScroll(); playBase = performance.now(); requestAnimationFrame(playTick); }
+function stopPlay(){ playing = false; setPlayUI(false); if (clipMode !== null) clipVid.pause(); }
 $('#tPlay').onclick = () => playing ? stopPlay() : startPlay();
-// previous / next clip: always move one clip along the timeline; rapid presses keep counting from the last target while the smooth scroll is still travelling
+// previous / next clip: jump to that clip's first frame and play from there
 let navTarget = null, navTimer = 0;
 function navStep(d){
   const base = navTarget !== null ? navTarget : segAt(secFromScroll()).i;
   const i = Math.max(0, Math.min(SEGS.length - 1, base + d));
   navTarget = i; clearTimeout(navTimer); navTimer = setTimeout(() => { navTarget = null; }, 900);
-  jumpTo(i);
+  stopPlay(); exitClip();
+  const target = clipStart(SEGS[i]);
+  scrollTo({top: scrollFromSec(target), behavior: reduce ? 'auto' : 'smooth'});
+  clearInterval(clipWait); let n = 0; const ty = scrollFromSec(target);
+  clipWait = setInterval(() => { n++; if (Math.abs(scrollY - ty) < 3 || n > 40) { clearInterval(clipWait); if (navTarget === null || navTarget === i) startPlay(target); } }, 50);
 }
+const stopToScrub = () => { clearInterval(clipWait); if (playing) stopPlay(); exitClip(); };
+['wheel','touchstart'].forEach(ev => addEventListener(ev, stopToScrub, {passive: true}));
+lanes.addEventListener('pointerdown', stopToScrub);
+addEventListener('keydown', e => { if (['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)) stopToScrub(); });
 $('#tPrev').onclick = () => navStep(-1);
 $('#tNext').onclick = () => navStep(1);
 $('#tOpen').onclick = () => { const s = SEGS[curSeg]; if (PROJECTS.includes(s)) openProject(s.id, true); };
-['wheel','touchstart'].forEach(ev => addEventListener(ev, () => playing && stopPlay(), {passive:true}));
 
 /* ---------- overlays: shared ---------- */
 const anyOpen = () => !$('#view').hidden || !$('#lb').hidden || !$('#bin').hidden || !$('#about').hidden || !$('#contact').hidden;
@@ -1403,7 +1920,10 @@ const cell = m => m[4] ? `<img class="cover" src="${m[4]}" alt="${m[1]}" loading
 const heroImg = m => m[5]
   ? `<video class="hero-video" src="${m[5]}" poster="${m[4]}" controls playsinline preload="metadata" aria-label="${m[1]}"></video>`
   : `<img class="bg" src="${m[4]}" alt=""><img class="fg" src="${m[4]}" alt="${m[1]}">`;
+// stop any film or loop on the project page (closing, Esc, or switching project) so no sound keeps playing
+function stopViewMedia(){ view.querySelectorAll('video').forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} }); }
 function renderProject(p){
+  stopViewMedia();
   const idx = PROJECTS.indexOf(p), next = PROJECTS[(idx + 1) % PROJECTS.length];
   const media = p.media || (p.kind === 'photo' ? PHOTO_MEDIA : MEDIA);
   lbItems = [p.hero || ['hero', p.kind === 'photo' ? 'Opening image' : 'Hero film', 16/9, p.kind !== 'photo'], ...media, ...(p.photos || [])];
@@ -1421,7 +1941,7 @@ function renderProject(p){
       </div>
       <dl class="facts">
         <div><dt class="eyebrow">Client</dt><dd>${p.client}</dd></div>
-        <div><dt class="eyebrow">Year</dt><dd>${p.year}</dd></div>
+        ${p.year ? `<div><dt class="eyebrow">Year</dt><dd>${p.year}</dd></div>` : ''}
         <div><dt class="eyebrow">Role</dt><dd>${p.role}</dd></div>
         <div><dt class="eyebrow">Markets</dt><dd>${p.markets}</dd></div>
         <div><dt class="eyebrow">Scale</dt><dd>${p.scale}</dd></div>
@@ -1454,17 +1974,18 @@ function renderVisual(p, next){
   const lbI = f => { const i = all.findIndex((m, k) => m && m[4] === f && !(k === 0 && heroIsVideo)); return i < 0 ? '' : ` data-lb="${i}"`; };
   const altOf = f => (all.find(m => m && m[4] === f) || [])[1] || p.title;
   const lbl = (a, b, ink) => `<div class="vx-lbl mono" style="color:${ink || v.ink}"><span>${a}</span><span>${b}</span></div>`;
-  const tag = `${p.client.split(' (')[0].split(' · ')[0]} · ${p.year}`;
+  const tag = [p.brand || p.client.split(' (')[0].split(' · ')[0], p.year].filter(Boolean).join(' · ');
   const imgT = (x, cls = '') => { x = S(x); const alt = altOf(x.src);
-    return `<button type="button" class="vx-t vx-img ${cls}${x.fit ? ' fit' : ''}"${lbI(x.src)}${x.bg ? ` style="background:${x.bg}"` : ''} aria-label="Open ${alt} full screen"><img src="${x.src}" alt="${alt}" loading="lazy"${x.pos ? ` style="object-position:${x.pos}"` : ''}>${lbl(tag, p.title, x.fit ? 'var(--vd)' : '#fff')}</button>`; };
+    if (x.loop) return `<div class="vx-t vx-img vx-loop ${cls}"><video src="${x.loop}" poster="${x.src}" autoplay muted loop playsinline preload="metadata" aria-label="${x.alt || p.title}"></video>${lbl(tag, p.title, '#fff')}</div>`;
+    return `<button type="button" class="vx-t vx-img ${cls}${x.fit ? ' fit' : ''}"${lbI(x.src)}${x.bg ? ` style="background:${x.bg}"` : ''} aria-label="Open ${alt} full screen"><img src="${x.src}" alt="${alt}" loading="lazy"${x.pos ? ` style="object-position:${x.pos}"` : ''}>${lbl(tag, x.tag || p.title, x.fit ? 'var(--vd)' : '#fff')}</button>`; };
   const clean = a => (a || []).filter(x => !/^TBC/.test(x));
   const B = {
     hero: (src, opt = {}) => opt.fit
-      ? `<section class="vx-t vx-hero full vx-hero-fit" style="background:var(--vm)">${lbl('Clip ' + p.n + ' / ' + String(PROJECTS.length).padStart(2, '0'), 'Director\'s Cut · Case study')}
+      ? `<section class="vx-t vx-hero full vx-hero-fit" style="background:${opt.bg || 'var(--vm)'}">${lbl('Clip ' + p.n + ' / ' + String(PROJECTS.length).padStart(2, '0'), 'Director\'s Cut · Case study')}
           <div class="vx-hero-art"><img src="${src}" alt=""></div>
           <div class="vx-hero-in"><h1 class="${titleClass}" id="vTitle">${title}</h1><div class="vx-slate mono">${v.slate.map(([k, val]) => `<div><span>${k}</span><b>${val}</b><i>+</i></div>`).join('')}</div></div></section>`
-      : `<section class="vx-t vx-hero full"><img src="${src}" alt="" style="object-position:${opt.pos || '50% 30%'}">
-          ${lbl('Clip ' + p.n + ' / ' + String(PROJECTS.length).padStart(2, '0'), opt.noRight ? '' : 'Director\'s Cut · Case study', '#fff')}
+      : `<section class="vx-t vx-hero full${opt.mfit ? ' mfit' : ''}"><img src="${src}" alt="" style="object-position:${opt.pos || '50% 30%'}">${opt.loop ? `<video class="vx-hero-loop" src="${opt.loop}" poster="${src}" autoplay muted loop playsinline preload="auto"></video>` : ''}
+          ${lbl('Clip ' + p.n + ' / ' + String(PROJECTS.length).padStart(2, '0'), opt.tagR || (opt.noRight ? '' : 'Director\'s Cut · Case study'), '#fff')}
           <div class="vx-hero-in"><h1 class="${titleClass}" id="vTitle">${title}</h1><div class="vx-slate mono">${v.slate.map(([k, val]) => `<div><span>${k}</span><b>${val}</b><i>+</i></div>`).join('')}</div></div></section>`,
     idea: (img, flip) => { const panel = `<div class="vx-t vx-panel" style="background:var(--vl); color:var(--vd)">${lbl('The idea', tag, 'var(--vd)')}
         <p class="vx-state">${v.idea || p.line}</p><p class="vx-small">${p.role} · ${p.scale}</p></div>`; return flip ? imgT(img) + panel : panel + imgT(img); },
@@ -1489,14 +2010,117 @@ function renderVisual(p, next){
     tri: (items, label, bg) => `<section class="vx-t full vx-tri" style="background:${bg || 'var(--vd)'}">${lbl(label, tag)}
         <div class="vx-tri-in">${items.map(([y, f]) => `<figure${lbI(f)} role="button" tabindex="0"><img src="${f}" alt="${y}" loading="lazy"><figcaption class="mono">${y}</figcaption></figure>`).join('')}</div></section>`,
     palette: (img, label, flip) => { const panel = `<div class="vx-t vx-panel vx-pal" style="background:#F4EEEA; color:var(--vd)">${lbl(label || 'Grade palette', label ? 'The palette' : 'Pulled from the film', 'var(--vd)')}
-        <div class="vx-sw">${v.palette.map(([n, h]) => `<div style="background:${h}; color:${(parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .59 + parseInt(h.slice(5, 7), 16) * .11) > 150 ? '#1b1b1b' : '#fff'}"><b>${n}</b><span class="mono">${h}</span></div>`).join('')}</div></div>`; return flip ? imgT(img) + panel : panel + imgT(img); },
+        <div class="vx-sw" style="grid-template-columns:repeat(${v.palette.length},minmax(0,1fr))">${v.palette.map(([n, h]) => `<div style="background:${h}; color:${(parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .59 + parseInt(h.slice(5, 7), 16) * .11) > 150 ? '#1b1b1b' : '#fff'}"><b>${n}</b><span class="mono">${h}</span></div>`).join('')}</div></div>`; return flip ? imgT(img) + panel : panel + imgT(img); },
+    collage: (items, label) => `<section class="vx-t full vx-col" style="background:var(--vd)">${lbl(label ? '' : label, tag)}
+        ${label ? `<h3 class="vx-col-h">${label}</h3>` : ''}<div class="vx-col-in">${items.map(([f, c, r], i) => `<button type="button" class="vx-cell" style="grid-column:span ${c}; grid-row:span ${r}; --d:${i * 70}ms"${lbI(f)} aria-label="Open ${altOf(f)} full screen"><img src="${f}" alt="${altOf(f)}" loading="lazy"></button>`).join('')}</div></section>`,
+    full: img => imgT(img, 'full'),
+    outro: o => `<section class="vx-t full vx-outro" style="background:var(--vd); color:var(--vi)">${lbl(o.tg, tag)}
+        <div class="vx-outro-head"><p class="vx-eyebrow mono">${o.eyebrow}</p><p class="vx-quote" style="color:var(--vi)">${o.title}</p><p class="vx-outro-body">${o.body}</p></div>
+        <div class="vx-outro-v"><video src="${o.src}" poster="${o.poster}" controls playsinline preload="metadata"></video></div></section>`,
+    storyvid: o => `<section class="vx-t full vx-sv" style="background:var(--vd); color:var(--vi)">${lbl('Stories · NRL', tag)}
+        <div class="vx-sv-in"><div class="vx-sv-t"><p class="vx-quote" style="color:var(--vi)">${o.title}</p><p class="vx-outro-body">${o.body}</p></div>
+        <div class="vx-sv-phone"><video src="${o.src}" poster="${o.poster}" autoplay muted loop playsinline preload="metadata" controls></video></div></div></section>`,
+    plate: (src, tg) => `<figure class="vx-t full vx-plate"><img src="${src}" alt="${altOf(src)}" loading="lazy">${lbl(tag, tg || p.title, '#fff')}</figure>`,
+    construct: () => `<section class="vx-t full vx-cons">
+        <div class="vx-cons-a">${lbl('Logo', 'Wordmark + symbol', 'var(--vd)')}<div class="vx-cons-box"><img src="media/vitaeheart/vh-logo.svg" alt="${p.title} logo"><i class="ln h t"></i><i class="ln h b"></i><i class="ln h it"></i><i class="ln h ib"></i><i class="ln v l"></i><i class="ln v r"></i><i class="ln v il"></i><i class="ln v ir"></i><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><b class="dim dt mono">x</b><b class="dim dl mono">x</b><b class="dim dr mono">x</b><b class="dim db mono">x</b></div><p class="vx-cons-note mono">Clear space x = height of the logo</p></div>
+        <div class="vx-cons-b">${lbl('Symbol', 'Construction')}
+          <svg class="vx-cons-grid" viewBox="-34 -22 157 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="gl" fill="none" stroke="currentColor" stroke-width=".26"><line pathLength="1" style="--i:0" x1="-40" y1="0" x2="130" y2="0"/><line pathLength="1" style="--i:1" x1="-40" y1="21.3" x2="130" y2="21.3"/><line pathLength="1" style="--i:2" x1="-40" y1="76.38" x2="130" y2="76.38"/><line pathLength="1" style="--i:3" x1="-40" y1="84.63" x2="130" y2="84.63"/><line pathLength="1" style="--i:4" x1="1.18" y1="-30" x2="1.18" y2="116"/><line pathLength="1" style="--i:5" x1="15.79" y1="-30" x2="15.79" y2="116"/><line pathLength="1" style="--i:6" x1="49.57" y1="-30" x2="49.57" y2="116"/><line pathLength="1" style="--i:7" x1="69.81" y1="-30" x2="69.81" y2="116"/><line pathLength="1" style="--i:8" x1="89.28" y1="-30" x2="89.28" y2="116"/><line pathLength="1" style="--i:9" x1="-15.52" y1="-22" x2="57.98" y2="108"/><line pathLength="1" style="--i:10" x1="15.79" y1="-22" x2="89.28" y2="108"/><line pathLength="1" style="--i:11" x1="26.79" y1="-22" x2="100.29" y2="108"/><line pathLength="1" style="--i:12" x1="99.29" y1="-22" x2="45.64" y2="108"/></g><g class="gc" fill="none" stroke="#E64B38" stroke-width=".34"><circle pathLength="1" style="--i:13" cx="15.79" cy="21.3" r="21.3"/><circle pathLength="1" style="--i:14" cx="49.57" cy="76.38" r="8.24"/><circle pathLength="1" style="--i:15" cx="69.81" cy="18.45" r="17.29"/></g><g class="gx" stroke="#FFF8F0" stroke-width=".26"><path style="--i:16" d="M14.19 21.3h3.2M15.79 19.7v3.2"/><path style="--i:17" d="M47.97 76.38h3.2M49.57 74.78v3.2"/><path style="--i:18" d="M68.21000000000001 18.45h3.2M69.81 16.849999999999998v3.2"/></g><image class="gm" href="media/vitaeheart/vh-mark-cream.svg" x="0" y="-0.5" width="89" height="86"/></svg></div></section>`,
+    swatches: () => `<section class="vx-t full vx-sw2">${v.swatches.map(([n, pms, hex, cmyk]) => { const l = (parseInt(hex.slice(1,3),16)*.3 + parseInt(hex.slice(3,5),16)*.59 + parseInt(hex.slice(5,7),16)*.11) > 150;
+        return `<div style="background:${hex}; color:${l ? '#3A1626' : '#FFF8F0'}"><b>${n}</b><dl class="mono"><div><dt>PMS</dt><dd>${pms}</dd></div><div><dt>HEX</dt><dd>${hex}</dd></div><div><dt>CMYK</dt><dd>${cmyk}</dd></div></dl></div>`; }).join('')}</section>`,
+    typespec: () => { const T = STRATOS, sv = (k, cls, label) => { const g = T[k], h = g.b[3] - g.b[1]; return `<svg class="${cls}" viewBox="${g.b[0] - 10} ${g.b[1] - 10} ${g.b[2] - g.b[0] + 20} ${h + 20}" role="img" aria-label="${label}"><path d="${g.d}"/></svg>`; };
+      const W = [['Bold','Headlines · numbers','80–110%'],['Regular','Body copy','80–100%'],['Light','Long text','80–100%']];
+      const gl = (g, w) => `<svg class="ts-e" viewBox="0 -770 ${T[g + '_' + w].w} 790" aria-hidden="true"><path d="${T[g + '_' + w].d}"/></svg>`;
+      const top = W.map(([w], i) => `<div class="ts-c top" style="--d:${i * 80}ms">${gl('A', w)}<span class="ts-l">Stratos ${w}</span></div>`).join('');
+      const bot = W.map(([w, use, cw], i) => `<div class="ts-c bot" style="--d:${240 + i * 80}ms"><span class="ts-l">${use}<em>Width ${cw}</em></span>${gl('a', w)}</div>`).join('');
+      return `<section class="vx-t full vx-ts">
+        <div class="ts-grid">${top}<div class="ts-c vert" style="--d:480ms">${(g => `<svg class="ts-vert" viewBox="${g.b[1] - 10} ${-g.b[2] - 10} ${g.b[3] - g.b[1] + 20} ${g.b[2] - g.b[0] + 20}" role="img" aria-label="VitaeHeart in Stratos"><path transform="rotate(-90)" d="${g.d}"/></svg>`)(T.vert)}</div>${bot}</div>
+        <div class="ts-side">${lbl('Typography', 'Stratos · Bold, Regular, Light')}
+          ${sv('title', 'ts-title', 'Stratos')}
+          <p class="ts-desc">The brand uses one family in three weights: Bold for headlines and big numbers, Regular for body copy and Light for longer text. Readability first, with characters set at 100% wherever possible.</p>
+          <div class="ts-set">${sv('upper', 'ts-line', 'Uppercase set')}${sv('lower', 'ts-line', 'Lowercase a to z')}${sv('nums', 'ts-line', 'Numbers 0 to 9')}</div></div></section>`; },
+    logopair: () => `<section class="vx-t full vx-pair"><div style="background:#F7EFE6">${lbl('Primary', 'On light', 'var(--vd)')}<img src="media/vitaeheart/vh-logo.svg" alt="${p.title} logo"></div><div style="background:#E64B38">${lbl('Reversed', 'On Berry')}<img src="media/vitaeheart/vh-logo-cream.svg" alt=""></div></section>`,
+    logophoto: items => `<section class="vx-t full vx-lph">${items.map(([f, kind]) => `<div><img class="ph" src="${f}" alt="" loading="lazy"><img class="lg ${kind}" src="media/vitaeheart/vh-${kind === 'mark' ? 'mark' : 'logo'}-cream.svg" alt="">${lbl(kind === 'mark' ? 'Symbol on image' : 'Logo on image', p.title, '#fff')}</div>`).join('')}</section>`,
+    hub: label => { const H = p.hub, ic = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.5h5l1.5 1.5h6.5v8h-13z"/></svg>';
+      const cnt = b => b === 'all' ? H.items.length : H.items.filter(it => it.bin === b).length;
+      return `<section class="vx-t full vx-hub" style="background:var(--vd); color:var(--vi)">${lbl(label, H.items.length + (H.items.length === 1 ? ' item' : ' items'))}
+        <div class="hub" data-bin="all" data-view="grid">
+          <div class="hub-bar mono"><span class="hub-crumb">Personal / <b id="hubCrumb">All work</b></span><span class="hub-n" id="hubN"></span>
+            <span class="hub-views"><button type="button" data-hview="grid" class="on" aria-label="Grid view">▦</button><button type="button" data-hview="list" aria-label="List view">☰</button></span></div>
+          <nav class="hub-side" aria-label="Bins">${H.bins.map(([id, n], i) => `<button type="button" class="hub-bin${i === 0 ? ' on' : ''}" data-hbin="${id}" style="--fc:${['var(--cta)','var(--t-film)','#E8A24A','var(--t-photo)','var(--t-digital)'][i] || 'var(--dim)'}">${ic}<span>${n}</span><em class="mono">${cnt(id)}</em></button>`).join('')}</nav>
+          <div class="hub-main"><div class="hub-grid" id="hubGrid"></div><p class="hub-empty" id="hubEmpty" hidden></p></div>
+        </div>
+        <div class="hub-mon" id="hubMon" hidden role="dialog" aria-modal="true" aria-label="Source monitor"></div></section>`; },
+    films: label => { const F = p.films || [], f0 = F[0] || {};
+      return `<section class="vx-t full vx-films" style="background:var(--vd); color:var(--vi)">${lbl(label, F.length + (F.length === 1 ? ' film' : ' films'))}
+        <div class="vx-films-head"><p class="vx-eyebrow mono">Films & reels · personal</p><p class="vx-quote" style="color:var(--vi)">Shot, edited and graded by me.</p></div>
+        <div class="vx-theater"><video id="vxTheater" src="${f0.src || ''}" poster="${f0.poster || ''}" controls playsinline preload="metadata"></video>
+          <p class="vx-theater-cap mono"><b id="vxTheaterT">${f0.title || ''}</b><span id="vxTheaterM">${f0.meta ? f0.meta + ' · ' + f0.dur : ''}</span></p></div>
+        <div class="vx-film-grid">${F.map((f, i) => `<button type="button" class="vx-film${i === 0 ? ' on' : ''}" data-film="${i}" style="--d:${i * 80}ms">
+          <span class="vx-film-v"><video src="${f.prev || f.src}" poster="${f.poster}" autoplay muted loop playsinline preload="metadata"></video><i class="vx-film-play">▶</i></span>
+          <span class="vx-film-t"><b>${f.title}</b><em class="mono">${f.meta} · ${f.dur}</em></span></button>`).join('')}</div></section>`; },
+    banners: (squares, stories, label, head) => {       const ig = v.ig || {name: 'brand', cta: 'Learn more', spons: 'Sponsored'};
+      const av = ig.avatar ? `<img class="av" src="${ig.avatar}" alt="">` : `<span class="av" style="background:${ig.color || 'var(--vm)'}">${ig.name[0].toUpperCase()}</span>`;
+      const ICON = {heart:'<path d="M12 20.5s-7.5-4.6-9.3-9.4C1.5 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.5 3.3 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/>', cmt:'<path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.2A8.5 8.5 0 1 1 20.5 12z"/>', send:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>', save:'<path d="M6 3h12v18l-6-4.5L6 21z"/>'};
+      const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">${ICON[k]}</svg>`;
+      const feed = (f, i) => `<figure class="igf vx-ban-i" style="--d:${i * 70}ms">
+          <div class="igf-h">${av}<span><b>${ig.name}</b><em>${ig.spons}</em></span><s>···</s></div>
+          <button type="button" class="igf-img"${lbI(f)} aria-label="Open ${altOf(f)} full screen"><img src="${f}" alt="${altOf(f)}" loading="lazy"></button>
+          <div class="igf-cta"><span>${ig.cta}</span><span>›</span></div>
+          <div class="igf-ic">${svg('heart')}${svg('cmt')}${svg('send')}<i></i>${svg('save')}</div>
+          <p class="igf-cap"><b>${ig.name}</b> ${(ig.caps && ig.caps[i % ig.caps.length]) || ''}</p></figure>`;
+      const n = stories.length, fan = head && head[2] === 'fan';
+      const story = (f, i, solo) => { const o = i - (n - 1) / 2, st = fan && !solo ? `--r:${(o * 3.4).toFixed(1)}deg; --y:${(Math.abs(o) * Math.abs(o) * 9).toFixed(0)}px; --z:${10 - Math.round(Math.abs(o) * 2)};` : '';
+        return `<div class="vx-phone vx-ban-i igs" style="--d:${(i + squares.length) * 70}ms; ${st}"><i class="a"></i><i class="v1"></i><i class="v2"></i><i class="p"></i>
+          <div class="ig"><div class="ig-status"><b>9:41</b><span class="ig-ic"><svg class="sig" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><i class="bat"><i></i></i></span></div>
+            <button type="button" class="ig-card"${lbI(f)} aria-label="Open ${altOf(f)} full screen"><img src="${f}" alt="${altOf(f)}" loading="lazy">
+              <span class="ig-top"><span class="ig-segs"><span class="ig-seg"><b style="width:${30 + i * 15}%"></b></span><span class="ig-seg"></span></span>
+                <span class="ig-head">${av}<span><strong>${ig.name}</strong><em>${ig.spons}</em></span><s>···</s><s class="x">✕</s></span></span></button>
+            <div class="ig-bottom"><span class="ig-msg">${ig.msg || 'Send message…'}</span>${svg('heart')}${svg('send')}</div></div></div>`; };
+if (!v.igEnv) return `<section class="vx-t full vx-ban" style="background:var(--vd); color:var(--vi)">${lbl(label, tag)}
+        <div class="vx-ban-head"><p class="vx-eyebrow mono">${(head && head[0]) || 'Static banners'}</p><p class="vx-quote" style="color:var(--vi)">${(head && head[1]) || ''}</p></div>
+        <div class="vx-ban-sq" style="grid-template-columns:repeat(${Math.min(5, squares.length)},minmax(0,1fr))">${squares.map((f, i) => `<button type="button" class="vx-ban-i" style="--d:${i * 70}ms"${lbI(f)} aria-label="Open ${altOf(f)} full screen"><img src="${f}" alt="${altOf(f)}" loading="lazy"></button>`).join('')}</div>
+        <div class="vx-ban-st${head && head[2] ? ' ' + head[2] : ''}" style="grid-template-columns:repeat(${stories.length},minmax(0,1fr)); width:min(${stories.length * 290}px,100%)">${stories.map((f, i) => typeof f === 'object' ? story(f.src, i, true) : `<button type="button" class="vx-ban-i st" style="--d:${(i + squares.length) * 70}ms"${lbI(f)} aria-label="Open ${altOf(f)} full screen"><img src="${f}" alt="${altOf(f)}" loading="lazy"></button>`).join('')}</div></section>`;
+      return `<section class="vx-t full vx-ban vx-ban-ig" style="background:var(--vd); color:var(--vi)">${lbl(label, tag)}
+        <div class="vx-ban-head"><p class="vx-eyebrow mono">${(head && head[0]) || 'Static banners · feed + stories'}</p><p class="vx-quote" style="color:var(--vi)">${(head && head[1]) || 'One system, every format: Nyhet!, the offer, the benefits.'}</p></div>
+        <div class="vx-ban-sq igf-row" style="--n:${squares.length}">${squares.map(feed).join('')}</div>
+        <div class="vx-ban-st igs-row${fan ? ' fan' : ''}">${stories.map(story).join('')}</div></section>`; },
+    logos: svg => `<section class="vx-t full vx-logos">${lbl('Logo', tag, 'var(--vd)')}
+        <div class="vx-logos-main" style="background:#E1C19E"><img src="${svg}" alt="${p.title} logo"></div>
+        <div class="vx-logos-grid">${[['#F79CA6'], ['#CDEBDD'], ['#FFFFFF'], ['#F2E2CC']].map(([c]) => `<div style="background:${c}"><img src="${svg}" alt=""></div>`).join('')}</div></section>`,
+    iconmotion: () => { const HP = 'M140 250C88 208 8 150 8 84C8 36 44 8 88 8C120 8 146 26 160 52C174 26 200 8 232 8C276 8 312 36 312 84C312 150 232 208 180 250Q160 266 140 250Z';
+      const clip = id => `<clipPath id="${id}"><path d="${HP}"/></clipPath>`;
+      const beat = `<svg viewBox="0 0 320 268" class="im-svg im-beat" aria-hidden="true"><g class="im-pulse"><path d="${HP}" fill="#E64A38"/>
+          <path class="im-ecg-base" d="M62 146.5H113L141 82L166 196L197 146.5H257" fill="none" stroke="#FFF8F0" stroke-opacity=".28" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="im-ecg" pathLength="100" d="M62 146.5H113L141 82L166 196L197 146.5H257" fill="none" stroke="#FFF8F0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+      const reduce = `<svg viewBox="0 0 320 268" class="im-svg im-reduce" aria-hidden="true"><defs>${clip('imClipR')}</defs><g clip-path="url(#imClipR)">
+          <rect width="320" height="268" fill="#E64A38"/><g class="im-levels"><rect y="183" width="320" height="30" fill="#F49920"/><rect y="213" width="320" height="60" fill="#FCC505"/></g></g>
+          <g class="im-arrow" fill="none" stroke="#FFF8F0" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter"><path d="M160 92V170"/><path d="M114 130L160 174L206 130"/></g></svg>`;
+      const keep = `<svg viewBox="0 0 320 268" class="im-svg im-keep" aria-hidden="true"><path d="${HP}" fill="#E64A38"/>
+          <g fill="none" stroke="#FFF8F0" stroke-width="9" stroke-linecap="round"><ellipse class="im-orbit" cx="160" cy="140" rx="104" ry="28" pathLength="100"/></g>
+          <g class="im-heads" fill="none" stroke="#FFF8F0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path class="im-h1" d="M-8 -12L6 0L-8 12"/><path class="im-h2" d="M-8 -12L6 0L-8 12"/></g></svg>`;
+      const items = [[beat, 'Heart health', 'The heart beats and the line traces.'], [reduce, 'Lowers cholesterol', 'The levels drop, then reset.'], [keep, 'Maintains levels', 'The arrows keep turning.']];
+      return `<section class="vx-t full vx-im" style="background:#F7EFE6; color:var(--vd)">${lbl('Icons in motion', tag, 'var(--vd)')}
+        <div class="im-head"><p class="vx-eyebrow mono">Iconography · motion</p><p class="vx-quote" style="color:var(--vd)">Three of the icons, animated for social.</p></div>
+        <div class="im-row">${items.map(([svg, t, d], i) => `<figure style="--i:${i}">${svg}<figcaption><b>${t}</b><span>${d}</span></figcaption></figure>`).join('')}</div></section>`; },
+    icons: () => `<section class="vx-t full vx-icons" style="background:var(--vm); color:var(--vi)">${lbl('Iconography', tag)}
+        <div class="vx-icons-in"><div><p class="vx-eyebrow mono">Iconography</p><p class="vx-quote" style="color:var(--vi)">Nine icons, all drawn with the same rounded line.</p></div>
+        <div class="vx-icon-grid">${v.icons.map(([f, n]) => `<figure><span><img src="media/vitaeheart/icons/${f}.png" alt="" loading="lazy"></span><figcaption class="mono">${n}</figcaption></figure>`).join('')}</div></div></section>`,
+    phones: (items, label) => `<section class="vx-t full vx-phones" style="background:#F79CA6">${lbl(label, tag, 'var(--vd)')}
+        <div class="vx-phones-in">${items.map(([poster, src]) => `<div class="vx-phone"><i class="a"></i><i class="v1"></i><i class="v2"></i><i class="p"></i>
+          <div class="ig"><div class="ig-status"><b>9:41</b><span class="ig-ic"><svg class="sig" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg class="wifi" viewBox="0 0 16 12"><path fill="#fff" d="M8 11.6 10.4 9a3.4 3.4 0 0 0-4.8 0zM3.3 6.6a6.7 6.7 0 0 1 9.4 0l1.6-1.7a9 9 0 0 0-12.6 0zM0 3.3a11.3 11.3 0 0 1 16 0l-1.6 1.6a9 9 0 0 0-12.8 0z"/></svg><i class="bat"><i></i></i></span></div>
+            <div class="ig-card"><video src="${src}" poster="${poster}" autoplay muted loop playsinline preload="metadata" ontimeupdate="this.parentNode.querySelector('.ig-seg b').style.width=(this.currentTime/this.duration*100||0)+'%'"></video>
+              <div class="ig-top"><div class="ig-segs"><div class="ig-seg"><b></b></div><div class="ig-seg"></div></div>
+                <div class="ig-head"><img src="media/vitaeheart/vh-avatar.png" alt=""><span><strong>vitaeheart</strong><em>Annons</em></span><s>···</s><s class="x">✕</s></div></div></div>
+            <div class="ig-bottom"><span class="ig-msg">Skicka meddelande…</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.5 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.5 3.3 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9"><path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.2A8.5 8.5 0 1 1 20.5 12z"/></svg><em>Annons</em></div></div></div>`).join('')}</div></section>`,
+    spreads: (pages, label) => `<section class="vx-t full vx-spreads" style="background:#EDE6DD">${lbl(label, tag, 'var(--vd)')}
+        <div class="vx-spreads-in">${pages.map((f, i) => `<button type="button" class="vx-spread" style="--d:${i * 70}ms"${lbI(f)} aria-label="Open ${altOf(f)} full screen"><img src="${f}" alt="${altOf(f)}" loading="lazy"></button>`).join('')}</div></section>`,
+    trio: (...xs) => `<section class="vx-t full vx-trio">${xs.map(x => imgT(x, 'tall')).join('')}</section>`,
+    duo: (a, b) => imgT(a, S(a).tall ? 'tall' : '') + imgT(b, S(b).tall ? 'tall' : ''),
     vitaminScene: () => `<section class="vx-t full vx-vitamin-scene">
       <img src="cenovis/characters/animations/vitamin-c-shield.svg" width="445" height="468" alt="Sammy and an orange character beside a glowing Vitamin C shield" loading="lazy">
       <div><h2 class="vx-state">Vitamin C</h2><p class="vx-character-copy">In the world, Sally sneezes.</p></div>
     </section>`,
-    full: img => imgT(img, 'full'),
     spriteSheet: src => `<img class="vx-sprite-sheet" src="${src}" width="3912" height="1781" alt="Yummo Adventures character sprite sheet" loading="lazy">`,
-    duo: (a, b) => imgT(a) + imgT(b),
     quote: (text, sub) => `<section class="vx-t full vx-qt" style="background:var(--vm); color:var(--vi)">${lbl(p.title, tag)}<p class="vx-quote" style="color:var(--vi)">${text}</p>${sub ? `<p class="vx-small">${sub}</p>` : ''}</section>`
   };
   view.innerHTML = `
@@ -1504,39 +2128,171 @@ function renderVisual(p, next){
       <span class="crumb">Director's Cut / <b>Clip ${p.n}</b> · ${p.title}</span>
       <button type="button" class="close" data-back>Close <kbd>ESC</kbd></button></div>
     <div class="vx" style="--vd:${v.dark}; --vm:${v.mid}; --vl:${v.light}; --vi:${v.ink}">
-      ${v.blocks.map(([k, ...a]) => B[k](...a)).join('')}
+      ${v.blocks.map(([k, ...a], bi) => { const h = B[k](...a); return v.stillFrom != null && bi >= v.stillFrom ? h.replaceAll('class="vx-t', 'class="vx-t vx-still') : h; }).join('')}
       <button type="button" class="vx-t full vx-next" data-next="${next.id}">
-        ${lbl('Next clip · ' + next.n, 'Director\'s Cut', '#0A2E42')}<span class="vx-next-t">${next.title} →</span></button>
+        ${lbl('Next clip · ' + next.n, 'Director\'s Cut', 'var(--vi)')}<span class="vx-next-t">${next.title} →</span></button>
     </div>`;
   view.scrollTop = 0;
+  hubRender();
+  firstFramePosters(view);
+  wakeLoops();
 }
+/* silent loops (story ads, BTS loops, previews): mobile Safari only autoplays when muted is set as a property too,
+   so set it in code, play each loop while it is on screen, and retry on the first tap (Low Power Mode needs a gesture) */
+let loopIO = null;
+function wakeLoops(){
+  const vids = [...view.querySelectorAll('video[autoplay][muted], .vx-phone video, .vx-loop video')];
+  vids.forEach(v => { v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); });
+  const play = v => { const pr = v.play(); if (pr) pr.catch(() => {}); };
+  if (loopIO) loopIO.disconnect();
+  if ('IntersectionObserver' in window) {
+    loopIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) play(e.target); else e.target.pause(); }), {root: view, threshold: .2});
+    vids.forEach(v => loopIO.observe(v));
+  } else vids.forEach(play);
+  const retry = () => vids.forEach(v => { if (v.paused && v.getBoundingClientRect().top < innerHeight && v.getBoundingClientRect().bottom > 0) play(v); });
+  view.addEventListener('touchend', retry, {once: true, passive: true});
+  view.addEventListener('scroll', function once(){ retry(); view.removeEventListener('scroll', once); }, {passive: true});
+}
+/* personal hub: bins → grid/list → source-monitor pop-up (video player or photo gallery with metadata) */
+function hubRender(){
+  const hub = view.querySelector('.hub'); if (!hub || !curProject || !curProject.hub) return;
+  const H = curProject.hub, bin = hub.dataset.bin, list = hub.dataset.view === 'list';
+  const items = H.items.map((it, i) => Object.assign({i}, it)).filter(it => bin === 'all' || it.bin === bin);
+  const bname = (H.bins.find(b => b[0] === bin) || [, ''])[1];
+  view.querySelector('#hubCrumb').textContent = bname;
+  view.querySelector('#hubN').textContent = items.length + (items.length === 1 ? ' item' : ' items');
+  const g = view.querySelector('#hubGrid'), em = view.querySelector('#hubEmpty');
+  g.className = 'hub-grid' + (list ? ' list' : '');
+  em.hidden = items.length > 0;
+  em.innerHTML = items.length ? '' : `<b>${bname}</b><span>Nothing in this bin yet. New work lands here soon.</span>`;
+  const badge = it => it.badge || (it.type === 'video' ? `${it.bin === 'reels' ? 'Reel' : 'Film'} · ${it.dur}` : `${it.photos.length} ${it.photos.length === 1 ? 'photo' : 'photos'}`);
+  g.innerHTML = list
+    ? `<div class="hub-row hub-th mono"><span>Name</span><span>Type</span><span>Length</span><span>Year</span></div>` + items.map(it => `<button type="button" class="hub-row" data-hitem="${it.i}"><span class="hub-nm"><img src="${it.poster}" alt="">${it.title}</span><span>${it.kind}</span><span class="mono">${it.type === 'video' ? it.dur : it.photos.length + ' photos'}</span><span class="mono">${it.year}</span></button>`).join('')
+    : items.map((it, k) => `<button type="button" class="hub-card${it.bin === 'reels' || it.tall ? ' tall' : ''}" data-hitem="${it.i}" style="--d:${k * 60}ms">
+        <span class="hub-th-img">${it.type === 'video' && it.prev ? `<video src="${it.prev}" poster="${it.poster}" muted loop playsinline preload="metadata"></video>` : `<img src="${it.poster}" alt="" loading="lazy">`}
+          <i class="hub-badge mono">${badge(it)}</i>${it.type === 'video' ? '<i class="hub-play">▶</i>' : '<i class="hub-play">⤢</i>'}</span>
+        <span class="hub-meta"><b>${it.title}</b><em class="mono">${[it.kind, it.place].filter(Boolean).join(' · ')}</em></span></button>`).join('');
+  // hover / focus plays the silent preview, like scrubbing a clip in the bin
+  firstFramePosters(g);
+  g.querySelectorAll('.hub-card video').forEach(v => { const c = v.closest('.hub-card');
+    c.addEventListener('mouseenter', () => { const pr = v.play(); if (pr) pr.catch(() => {}); });
+    c.addEventListener('mouseleave', () => { v.pause(); v.currentTime = 0; }); });
+  if (matchMedia('(hover: none)').matches) g.querySelectorAll('.hub-card video').forEach(v => { v.autoplay = true; const pr = v.play(); if (pr) pr.catch(() => {}); });
+}
+let hubCur = -1, hubPh = 0;
+function hubOpen(i, ph){
+  const H = curProject.hub, it = H.items[i], mon = view.querySelector('#hubMon'); if (!it || !mon) return;
+  hubCur = i; hubPh = ph || 0;
+  const vis = H.items, pos = i, nx = (pos + 1) % vis.length;
+  const meta = [['Title', it.title], ['Type', it.kind], ['Location', it.place], ['Year', it.year], [it.type === 'video' ? 'Length' : 'Photos', it.type === 'video' ? it.dur : it.photos.length], ['Role', it.role]].filter(([, v]) => v !== '' && v != null);
+  mon.innerHTML = `<div class="hub-mon-scrim" data-hclose></div>
+    <div class="hub-mon-win">
+      <div class="hub-mon-bar mono"><span>Source: <b>${it.title}</b></span><span class="hub-mon-tc" id="hubTc">${it.type === 'video' ? '00:00:00:00' : (hubPh + 1) + ' / ' + it.photos.length}</span><button type="button" class="hub-x" data-hclose aria-label="Close">✕ <kbd>ESC</kbd></button></div>
+      <div class="hub-mon-body">
+        <div class="hub-mon-view">${it.type === 'video'
+          ? `<video id="hubVid" src="${it.src}" poster="${it.poster}" controls autoplay playsinline></video>`
+          : `<div class="hub-gal"><img id="hubImg" src="${it.photos[hubPh]}" alt="${it.title}">${it.photos.length > 1 ? '<button type="button" class="hub-arw l" data-hstep="-1" aria-label="Previous">‹</button><button type="button" class="hub-arw r" data-hstep="1" aria-label="Next">›</button>' : ''}</div>
+             ${it.photos.length > 1 ? `<div class="hub-strip">${it.photos.map((f, k) => `<button type="button" data-hph="${k}" class="${k === hubPh ? 'on' : ''}"><img src="${f}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}`}</div>
+        <aside class="hub-mon-meta"><p class="vx-eyebrow mono">Metadata</p>
+          <dl>${meta.map(([k, v]) => `<div><dt class="mono">${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          <p class="hub-desc">${it.desc}</p>
+          ${it.link ? `<button type="button" class="chip-btn ghost hub-link" data-next="${it.link}">Open the full case study →</button>` : ''}
+          ${vis.length > 1 ? `<button type="button" class="hub-next" data-hitem="${nx}"><span class="mono">Next in bin</span><b>${vis[nx].title} →</b></button>` : ''}
+        </aside></div></div>`;
+  firstFramePosters(mon);
+  mon.hidden = false; mon.querySelector('.hub-x').focus({preventScroll: true});
+  const v = mon.querySelector('#hubVid');
+  if (v) { const tc = mon.querySelector('#hubTc'); v.addEventListener('timeupdate', () => { const t = v.currentTime, f = Math.floor((t % 1) * 25), ss = Math.floor(t) % 60, mm = Math.floor(t / 60); tc.textContent = `00:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}:${String(f).padStart(2,'0')}`; }); }
+}
+function hubStep(d){ const it = curProject && curProject.hub && curProject.hub.items[hubCur]; if (!it || it.type !== 'gallery') return;
+  hubPh = (hubPh + d + it.photos.length) % it.photos.length; const mon = view.querySelector('#hubMon');
+  mon.querySelector('#hubImg').src = it.photos[hubPh]; mon.querySelector('#hubTc').textContent = (hubPh + 1) + ' / ' + it.photos.length;
+  mon.querySelectorAll('.hub-strip button').forEach((b, k) => b.classList.toggle('on', k === hubPh));
+  const on = mon.querySelector('.hub-strip button.on'); if (on) on.scrollIntoView({block: 'nearest', inline: 'center'}); }
+function hubClose(){ const mon = view.querySelector('#hubMon'); if (!mon || mon.hidden) return false; mon.querySelectorAll('video').forEach(v => v.pause()); mon.hidden = true; mon.innerHTML = ''; hubCur = -1; return true; }
 function openProject(id, internal){
   const p = PROJECTS.find(x => x.id === id); if (!p) return;
   stopPlay();
   if (internal) { openedInternally = true; if (location.hash !== '#' + id) { location.hash = id; return; } }
   showProject(p);
 }
+function heroInfo(p){
+  const v = p.visual, b = v && v.blocks && v.blocks[0];
+  if (b && b[0] === 'hero') return {src: b[1], fit: !!(b[2] && b[2].fit), pos: (b[2] && b[2].pos) || '50% 30%', bg: v.mid};
+  return {src: p.hero && p.hero[4], fit: false, pos: '50% 50%', bg: '#000'};
+}
+/* subtle parallax on the case-study pages: hero image drifts slower than the page, pictures float inside their tiles */
+let pxRaf = 0;
+function parallax(){
+  pxRaf = 0;
+  if (view.hidden || reduce || !view.querySelector('.vx')) return;
+  const st = view.scrollTop, vh = view.clientHeight;
+  const hero = view.querySelector('.vx-hero:not(.vx-hero-fit)');
+  if (hero) { const hImg = hero.querySelector(':scope > img'), hIn = hero.querySelector('.vx-hero-in'), hh = hero.offsetHeight;
+    if (st < hh * 1.2) { if (hImg) hImg.style.translate = `0 ${(st * .32).toFixed(1)}px`; if (hIn) { hIn.style.translate = `0 ${(st * .14).toFixed(1)}px`; hIn.style.opacity = Math.max(0, 1 - st / (hh * .75)).toFixed(3); } } }
+  const art = view.querySelector('.vx-hero-fit .vx-hero-art'); if (art && st < vh * 1.2) art.style.translate = `0 ${(st * .18).toFixed(1)}px`;
+  view.querySelectorAll('.vx-img:not(.fit) img, .vx-next-t').forEach(el => {
+    if (el.parentElement.classList.contains('vx-still')) return;
+    const r = el.parentElement.getBoundingClientRect(); if (r.bottom < -50 || r.top > vh + 50) return;
+    const k = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / vh));
+    el.style.translate = el.tagName === 'IMG' ? `0 ${(k * -6).toFixed(2)}%` : `0 ${(k * 40).toFixed(1)}px`; });
+  view.querySelectorAll('.vx-tri figure').forEach((f, i) => { const r = f.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return;
+    const k = (r.top + r.height / 2 - vh / 2) / vh; f.style.translate = `0 ${(k * (i - 1) * -36).toFixed(1)}px`; });
+}
+view.addEventListener('scroll', () => { if (!pxRaf) pxRaf = requestAnimationFrame(parallax); }, {passive: true});
+function revealTiles(){
+  const tiles = view.querySelectorAll('.vx > .vx-t:not(.vx-hero)');
+  if (reduce || !('IntersectionObserver' in window)) { tiles.forEach(t => t.classList.add('in')); view.querySelectorAll('.vx-img img').forEach(im => im.classList.add('ld')); return () => {}; }
+  view.querySelectorAll('.vx-img img').forEach(im => { if (im.complete && im.naturalWidth) im.classList.add('ld'); else im.addEventListener('load', () => im.classList.add('ld'), {once: true}); });
+  // warm up every picture shortly after the page opens, so tiles are ready before you scroll to them
+  setTimeout(() => view.querySelectorAll('.vx img[loading="lazy"]').forEach(im => { im.loading = 'eager'; }), 900);
+  // a picture tile only plays its mask wipe once its image has loaded, so the wipe is always visible
+  const play = t => { const im = t.querySelector('.vx-img > img');
+    if (t.classList.contains('vx-img') && !t.classList.contains('full')) { const r = t.getBoundingClientRect(); t.classList.add(r.left + r.width / 2 < view.clientWidth / 2 ? 'sl' : 'sr'); void t.offsetWidth; } if (!im || (im.complete && im.naturalWidth)) { t.classList.add('in'); return; }
+    im.loading = 'eager'; im.addEventListener('load', () => requestAnimationFrame(() => t.classList.add('in')), {once: true}); };
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { play(e.target); io.unobserve(e.target); } }), {root: view, rootMargin: '0px 0px -10% 0px', threshold: .12});
+  tiles.forEach(t => t.classList.add('rv'));
+  return () => tiles.forEach(t => io.observe(t));
+}
 function showProject(p){
   const wasOpen = !view.hidden;
-  curProject = p; renderProject(p);
+  curProject = p; renderProject(p); const startReveal = revealTiles();
   closeDrawers();
-  if (!wasOpen && !reduce) {
-    // expand from the program monitor into the project hero
-    const r = screen.getBoundingClientRect();
-    const g = document.createElement('div'); g.className = 'flip-ghost';
-    Object.assign(g.style, {left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
-    document.body.appendChild(g);
-    const top = $('.topbar').offsetHeight, h = Math.min(innerWidth * 9/16, innerHeight * .78);
-    g.animate([{left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'},
-               {left:'0px', top:top+'px', width:innerWidth+'px', height:h+'px'}], {duration:420, easing:'cubic-bezier(.2,.7,.2,1)', fill:'forwards'})
-      .onfinish = () => { view.hidden = false; lock(); view.animate([{opacity:.0},{opacity:1}], {duration:180}); setTimeout(() => g.remove(), 60); view.querySelector('[data-back]').focus({preventScroll:true}); };
-  } else { view.hidden = false; lock(); view.querySelector('[data-back]').focus({preventScroll:true}); }
+  const done = () => { lock(); view.querySelector('[data-back]').focus({preventScroll:true}); setTimeout(startReveal, 180); parallax(); };
+  if (wasOpen || reduce) { view.hidden = false; view.style.opacity = ''; done(); return; }
+  // expand from the program monitor into the real hero: the ghost carries the hero image, so nothing pops in
+  const hi = heroInfo(p), r = screen.getBoundingClientRect(), cs = getComputedStyle(screen);
+  view.hidden = false; view.style.opacity = '0'; view.style.pointerEvents = 'none'; lock();
+  const heroEl = view.querySelector('.vx-hero, #vHero'), t = heroEl ? heroEl.getBoundingClientRect() : {left: 0, top: 0, width: innerWidth, height: innerHeight * .78};
+  const heroIn = view.querySelector('.vx-hero-in');
+  if (heroIn) heroIn.animate([{opacity: 0}, {opacity: 0}], {duration: 2000});
+  const g = document.createElement('div'); g.className = 'flip-ghost';
+  Object.assign(g.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: cs.borderRadius, overflow: 'hidden', background: hi.bg});
+  if (hi.src) { const im = new Image(); im.src = hi.src; im.alt = ''; Object.assign(im.style, {position: 'absolute', inset: hi.fit ? '18% 8% 18% 52%' : '0', width: hi.fit ? '40%' : '100%', height: hi.fit ? '64%' : '100%', objectFit: hi.fit ? 'contain' : 'cover', objectPosition: hi.pos}); g.appendChild(im); }
+  // a backdrop in the project's colour fades over the editor first, so the timeline never shows through
+  const bd = document.createElement('div');
+  Object.assign(bd.style, {position: 'fixed', inset: '0', zIndex: 59, background: (p.visual && p.visual.dark) || getComputedStyle(document.documentElement).getPropertyValue('--bg'), opacity: '0', pointerEvents: 'none'});
+  document.body.appendChild(bd); document.body.appendChild(g);
+  const go = () => {
+    bd.animate([{opacity: 0}, {opacity: 1}], {duration: 320, easing: 'ease-out', fill: 'forwards'});
+    const a = g.animate([{left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: cs.borderRadius},
+                         {left: t.left + 'px', top: t.top + 'px', width: t.width + 'px', height: t.height + 'px', borderRadius: '0px'}],
+                        {duration: 560, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards'});
+    a.onfinish = () => {
+      view.style.transition = 'opacity .22s ease'; view.style.opacity = '1'; view.style.pointerEvents = '';
+      if (heroIn) { const fa = heroIn.animate([{opacity: 0}, {opacity: 1}], {duration: 1100, delay: 180, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both'}); fa.onfinish = () => fa.cancel(); }
+      setTimeout(() => { g.remove(); bd.remove(); view.style.transition = ''; }, 260); done();
+    };
+  };
+  // wait (briefly) for the hero image so the ghost never shows an empty box
+  const im = g.querySelector('img');
+  if (im && !im.complete && im.decode) Promise.race([im.decode().catch(() => {}), new Promise(res => setTimeout(res, 450))]).then(go); else go();
 }
 function closeProject(){
   if (openedInternally) { openedInternally = false; history.back(); }
   else { location.hash = 'cut'; }
 }
-function hideProject(){ if (view.hidden) return; view.hidden = true; curProject = null; lock(); refreshStage(); }
+function hideProject(){ if (view.hidden) return; hubClose(); stopViewMedia(); view.hidden = true; view.style.opacity = ''; view.style.pointerEvents = ''; curProject = null; lock(); refreshStage(); }
 if (!reduce) {
   let characterFramePending = false;
   function updateCharacterVideo() {
@@ -1568,6 +2324,18 @@ if (!reduce) {
   }, {passive:true});
 }
 view.addEventListener('click', e => {
+  const hb = e.target.closest('[data-hbin]'); if (hb) { const hub = view.querySelector('.hub'); hub.dataset.bin = hb.dataset.hbin; view.querySelectorAll('.hub-bin').forEach(b => b.classList.toggle('on', b === hb)); hubRender(); return; }
+  const hv = e.target.closest('[data-hview]'); if (hv) { const hub = view.querySelector('.hub'); hub.dataset.view = hv.dataset.hview; view.querySelectorAll('[data-hview]').forEach(b => b.classList.toggle('on', b === hv)); hubRender(); return; }
+  const hi = e.target.closest('[data-hitem]'); if (hi) { hubOpen(+hi.dataset.hitem); return; }
+  if (e.target.closest('[data-hclose]')) { hubClose(); return; }
+  const hs = e.target.closest('[data-hstep]'); if (hs) { hubStep(+hs.dataset.hstep); return; }
+  const hp = e.target.closest('[data-hph]'); if (hp) { const it = curProject.hub.items[hubCur]; hubStep(+hp.dataset.hph - hubPh); return; }
+  if (e.target.closest('.hub-link')) hubClose();
+  const fb = e.target.closest('[data-film]');
+  if (fb && curProject && curProject.films) { const f = curProject.films[+fb.dataset.film], th = $('#vxTheater'); if (!f || !th) return;
+    view.querySelectorAll('.vx-film').forEach(b => b.classList.toggle('on', b === fb));
+    th.src = f.src; th.poster = f.poster; $('#vxTheaterT').textContent = f.title; $('#vxTheaterM').textContent = f.meta + ' · ' + f.dur;
+    th.closest('.vx-theater').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'}); const pr = th.play(); if (pr) pr.catch(() => {}); return; }
   if (e.target.closest('[data-back]')) return closeProject();
   const n = e.target.closest('[data-next]'); if (n) { location.replace('#' + n.dataset.next); return; }
   const l = e.target.closest('[data-lb]'); if (l) openLb(+l.dataset.lb);
@@ -1585,7 +2353,7 @@ function renderLb(){
   $('#lbCount').textContent = `${lbIdx+1} / ${lbItems.length}`; $('#lbCap').textContent = m[1];
 }
 function openLb(i){ lbIdx = i; renderLb(); lb.hidden = false; lock(); $('#lbClose').focus(); }
-function closeLb(){ lb.hidden = true; lock(); }
+function closeLb(){ lb.querySelectorAll('video').forEach(v => v.pause()); lb.hidden = true; lock(); }
 const lbGo = d => { lbIdx = (lbIdx + d + lbItems.length) % lbItems.length; renderLb(); };
 $('#lbPrev').onclick = () => lbGo(-1); $('#lbNext').onclick = () => lbGo(1); $('#lbClose').onclick = closeLb;
 let sx = null;
@@ -1595,8 +2363,8 @@ lb.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.cl
 /* ---------- bin ---------- */
 const FOLDERS = [
   ['Featured cut', PROJECTS.map(p => p.id)],
-  ['Campaigns', ['summer-campaign','you-still-got-it']], ['Film', ['hanna-maria-greece','summer-campaign','you-still-got-it']], ['Digital · UX/UI', ['digital-australia','kids-app']],
-  ['Brand', ['vitaeheart','rebrand','brand-from-zero']], ['Illustration & Animation', ['kids-app']], ['Photography', ['photography']],
+  ['Campaigns', ['summer-campaign','you-still-got-it']], ['Film', ['hanna-maria-greece','summer-campaign','you-still-got-it']], ['Digital · UX/UI', ['fox-sports','kids-app']],
+  ['Brand', ['vitaeheart']], ['Illustration & Animation', ['kids-app']], ['Personal work', ['photography']],
   ['Archive 2006–2016', []]
 ];
 /* Premiere-style label colours, one per bin, taken from the track palette */
@@ -1607,7 +2375,7 @@ const thumbsFor = p => p.imgs ? p.imgs : (p.hero && p.hero[4] ? [p.hero[4]] : []
 function renderBin(){
   $('#mbSide').innerHTML = '<p class="grp">Bins</p>' + FOLDERS.map(([f, ids], i) => `<button type="button" class="mb-folder${i === mb.f ? ' on' : ''}" data-f="${i}" style="--fc:${FOLDER_COLORS[i] || 'var(--t-digital)'}">${FOLDER_ICON}<span>${f}</span><span class="n">${ids.length}</span></button>`).join('');
   const [fname, ids] = FOLDERS[mb.f], q = mb.q.trim().toLowerCase();
-  const items = ids.map(id => PROJECTS.find(x => x.id === id)).filter(p => !q || [p.title, p.client, p.year, ...p.tracks.map(t => TC[t].name)].join(' ').toLowerCase().includes(q));
+  const items = ids.map(id => PROJECTS.find(x => x.id === id)).filter(Boolean).filter(p => !q || [p.title, p.client, p.year, ...p.tracks.map(t => TC[t].name)].join(' ').toLowerCase().includes(q));
   $('#mbCrumb').textContent = fname;
   $('#mbCount').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
   document.querySelectorAll('.mb-view').forEach(b => b.classList.toggle('on', b.dataset.view === mb.view));
@@ -1803,8 +2571,8 @@ const SCOPES = (() => {
 $('#aboutBody').innerHTML = `
   <div class="about-grid">
     <div><img class="about-photo" src="media/about-me.jpg" alt="Raul Muñoz"><h2>18 years. Four countries. Every medium.</h2>
-      <p>Creative Director with experience across in-house, agency and freelance roles in Norway, Australia, Chile and New Zealand. Builds creative platforms and leads integrated work across TV, digital and social, and still makes the work by hand.</p>
-      <p class="todo">Final bio copy to be written.</p></div>
+      <p>I've been lucky to work across cultures and corners of the world, in Chile, New Zealand, Australia and now Norway. I've also worked on every side of the table: large advertising agencies, small digital studios, and corporate, client-side teams.</p>
+      <p>I care about detail, bring a fresh approach and stay up to date with the newest tools and technology. I always aim for great quality, and I keep the business goal in view, so the work is both well made and strategically sound.</p></div>
     <div><p class="eyebrow">Capabilities</p><div class="caps">
       <div><h4>Direction</h4><p>Creative direction, campaign ideas, art direction, brand</p></div>
       <div><h4>Digital</h4><p>UX, UI, apps, landing pages, digital channel strategy</p></div>
@@ -1816,8 +2584,8 @@ $('#aboutBody').innerHTML = `
       <div class="gl-stage"><canvas id="globe" aria-label="Interactive globe of the cities Raul has worked in. Drag to spin."></canvas><p class="gl-hint mono">Drag to spin · tap a city</p></div>
       <div class="gl-side">
         <p class="eyebrow">Markets · 3 continents · 5 cities</p>
-        <h4>Three continents. Three ways of working.</h4>
-        <p class="gl-intro">Not just a move next door. Asia Pacific, South America and Europe each have their own culture, audiences and way of making work, and I've led creative in all three.</p>
+        <h4>I've led creative on three continents.</h4>
+        <p class="gl-intro">Asia Pacific, South America and Europe each have their own culture, audiences and way of making work, and I've led creative in all three.</p>
         <div class="gl-tabs" id="glTabs">${MARKETS.map(m => `<button type="button" class="gl-tab" data-m="${m.id}"><i style="background:${m.col}"></i>${m.name}</button>`).join('')}</div>
         <div class="gl-info" id="glInfo"></div>
       </div>
@@ -1849,6 +2617,8 @@ $('#btnWork').onclick = openBin; $('#btnAbout').onclick = () => openAbout(false)
 /* ---------- keyboard ---------- */
 addEventListener('keydown', e => {
   if (e.target.closest('input,textarea')) return;
+  const mon = !view.hidden && view.querySelector('#hubMon:not([hidden])');
+  if (mon) { if (e.key === 'Escape') { e.preventDefault(); hubClose(); } else if (e.key === 'ArrowRight') hubStep(1); else if (e.key === 'ArrowLeft') hubStep(-1); return; }
   if (e.key === 'Escape') {
     if (!lb.hidden) return closeLb();
     if (!view.hidden) return closeProject();
