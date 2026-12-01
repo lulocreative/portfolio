@@ -575,9 +575,11 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-t.full{grid-column:1/-1; aspect-ratio:16/9}
 .vx-t.full.vx-vitamin-scene{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:0; padding:0; aspect-ratio:auto; min-height:0; background:#F5DDB8; color:#3A2412}
 .vx-t.full.vx-vstills{overflow:visible !important; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(6px,.8vw,12px); padding:clamp(40px,6vw,90px) clamp(28px,5vw,72px) clamp(40px,6vw,90px); aspect-ratio:auto; overflow:hidden}
+.vx-vstills .vs-story-h{grid-column:1/-1; margin:0 0 clamp(24px,3.5vw,52px); text-align:center}
 .vx-vstills .vs-big{grid-column:span 2; grid-row:span 2}
 .vx-vstills .vs-gamerow{grid-column:1/-1; display:flex; flex-direction:column; align-items:stretch; padding-bottom:clamp(24px,4vw,64px)}
 .vx-t.full.vx-vgame{aspect-ratio:auto; padding:0; overflow:hidden}
+.vx-vgame .vs-game-h{margin:0; padding:clamp(48px,7vw,104px) clamp(20px,6vw,90px) clamp(28px,3.5vw,52px); text-align:center}
 .vx-vgame .vs-game{margin:0; width:100%; aspect-ratio:16/9; background:#000}
 .vx-vgame .vs-game video{display:block; width:100%; height:100%; object-fit:contain}
 .vx-vstills .vs-game video{display:block; width:100%; height:100%; object-fit:contain}
@@ -587,14 +589,17 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-vitamin-scene .vit-bg{justify-self:stretch; width:100%; aspect-ratio:1; background:#5aa2d8 url(cenovis/img/c_bg.jpg) center/cover; overflow:hidden; display:flex; align-items:flex-end; justify-content:center}
 .vx-vitamin-scene .vit-bg{position:relative; display:block}
 .vx-t.full.vx-vgerms{aspect-ratio:auto; padding:0; overflow:visible !important}
-.vs-germs{position:relative; height:300vh}
+.vs-germs{position:relative; height:190vh}
 .vx-vgerms.rv > .vs-germs{opacity:1 !important; transform:none !important}
-.vs-germs-in{position:sticky; top:var(--topH,52px); height:calc(100vh - var(--topH,52px)); display:grid; place-items:center; overflow:hidden; isolation:isolate; background:#b4dc1e}
+.vs-germs-in{position:sticky; top:var(--topH,52px); height:calc(100vh - var(--topH,52px)); display:grid; place-items:center; padding-top:clamp(150px,26vh,240px); overflow:hidden; isolation:isolate; background:#b4dc1e}
+.vs-germs .vs-germs-txt{position:absolute; z-index:3; left:0; right:0; top:clamp(20px,4vw,56px); padding:0 clamp(20px,6vw,90px); text-align:center; color:#143A12}
+.vs-germs .vs-germs-h{margin:0 0 .35em; color:inherit}
+.vs-germs .vs-germs-txt p{margin:0 auto; max-width:34em; font-size:clamp(15px,1.35vw,19px); line-height:1.5}
 .vs-germs .vs-bg{position:absolute; inset:-4%; z-index:0; background:#b4dc1e url(cenovis/img/bg_c_germ-2.jpg) center/cover; will-change:filter}
 .vs-germs .vg{grid-area:1/1; height:min(44vh,330px); width:auto; display:block; will-change:transform,opacity}
 .vs-germs .vg-blue,.vs-germs .vg-lime{opacity:0; z-index:1; height:min(40vh,290px)}
 .vs-germs .vg-cold{z-index:2; aspect-ratio:136/175} .vs-germs .vg-cold > img,.vs-germs .vg-cold > svg{display:block; height:100%; width:auto}
-@media (prefers-reduced-motion:reduce){.vs-germs{height:auto} .vs-germs-in{position:static; height:auto; padding:clamp(40px,6vw,90px) 0} .vs-germs .vg-blue,.vs-germs .vg-lime{display:none}}
+@media (prefers-reduced-motion:reduce){.vs-germs{height:auto} .vs-germs-in{position:static; height:auto; padding:clamp(40px,6vw,90px) 0} .vs-germs .vg-blue{opacity:1; transform:translateX(calc(-1 * min(15vw,215px)))} .vs-germs .vg-lime{opacity:1; transform:translateX(calc(.8 * min(15vw,215px)))}}
 .vx-vitamin-scene .vit-bg img{position:absolute; left:16.4%; bottom:6%; width:67.2%; height:auto; will-change:translate}
 .vx-vit-txt{padding:clamp(28px,5vw,72px)} .vx-vit-txt .vx-quote{margin:0 0 clamp(16px,2vw,28px)} .vx-vit-txt .vx-case-txt{max-width:34em} .vx-vit-txt .vx-case-txt p:last-child{margin-bottom:0}
 .vx-img img,.vx-hero > img,.vx-next img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .8s cubic-bezier(.2,.7,.2,1)}
@@ -1100,6 +1105,13 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 .vx-film video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000}
 .vx-t.full.vx-character-design{aspect-ratio:auto; overflow:visible; background:var(--vl); color:var(--vd)}
 .vx-character-layout{padding:clamp(64px,9vw,130px) clamp(20px,6vw,90px)}
+.vx-t.full.vx-meet{min-height:clamp(440px,46vw,700px); overflow:hidden; display:flex}
+.vx-meet-in{width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(16px,3vw,48px); padding:clamp(28px,5vw,72px) clamp(20px,6vw,90px) 0}
+.vx-meet-card{background:#F5DDB8; color:#3A2412; padding:clamp(24px,3.2vw,48px); max-width:34em; align-self:center; margin-bottom:clamp(28px,5vw,72px)}
+.vx-meet-card .vx-quote{margin:0 0 .45em; color:#D2691E}
+.vx-meet-card p{margin:0; font-size:clamp(15px,1.3vw,18px); line-height:1.6}
+.vx-meet-art{align-self:end; justify-self:center; display:block; height:min(clamp(300px,36vw,560px),100%); width:auto; max-width:100%}
+@media (max-width:760px){.vx-meet-in{grid-template-columns:1fr; padding-bottom:0} .vx-meet-card{margin-bottom:0} .vx-meet-art{height:min(70vw,360px)}}
 .vx-character-copy{margin:22px 0 0; max-width:46ch}
 .vx-char-tile{background:#FAEFD2}
 .vx-char-tile .vx-character-art{position:absolute; inset:0 6%; margin:auto 0; width:88%; height:auto; aspect-ratio:24/23; object-fit:contain; translate:0 var(--character-y,0px)}
@@ -1503,7 +1515,7 @@ const SEGS_ALL = [
            ['w3','2002',16/9,false,'media/still-got-it/still-04.jpg'],['w3','2025, the gym',16/9,false,'media/still-got-it/still-07.jpg'],['w3','The product',16/9,false,'media/still-got-it/still-05.jpg'],
            ['w3','Host and friend',16/9,false,'media/still-got-it/still-06.jpg'],['w3','Through the decades',16/9,false,'media/still-got-it/still-08.jpg']]},
   {id:'kids-app', kind:'project', dur:12, loop:'video/yummo-hero-loop.mp4', loopFit:'cover', loopPos:'50% 50%', loopBg:'#4a8a35', title:'Yummo Adventures', client:'Cenovis · Pusher, Sydney', year:'2012', role:'Digital Art Director', markets:'Australia',
-    scale:'Tablet storybook app · 4 games', line:'A Word document in. A whole world out.', tracks:['film','design'],
+    scale:'Tablet storybook app · 4 adventures', line:'A Word document in. A whole world out.', tracks:['film','design'],
     led:['The creative idea: turning a script into an app world','Concepts for all four games'],
     made:['Character design','Illustration of every character and world','Storyboards','Animation of the stories and characters'],
     hero:['hero','Yummo world on iPad',0.814,false,'kids/02-yummo-world-ipad.jpg'],
@@ -1515,12 +1527,12 @@ const SEGS_ALL = [
            ['w3','Game · Get Netted',1.412,false,'kids/06-game-get-netted.jpg'],['w3','Game · Bed Head',1.412,false,'kids/07-game-bed-head.jpg'],
            ['w6','Sammy and Sally',2.4,false,'kids/09-sammy-and-sally.jpg']],
     visual:{titleLines:['Yummo','Adventures'], dark:'#1E3A35', mid:'#549D94', light:'#FAEFD2', ink:'#FFFDF6',
-      slate:[['Client','Cenovis'],['Agency','Pusher, Sydney'],['Format','iPad storybook app · 4 games'],['Market','Australia'],['Year','2012']],
+      slate:[['Client','Cenovis'],['Agency','Pusher, Sydney'],['Format','iPad storybook app · 4 adventures'],['Market','Australia'],['Year','2012']],
       umbrella:{title:'Cenovis Kids', by:'Digital Art Director · Pusher, Sydney', paras:['Cenovis Kids is a range of chewable supplements from Cenovis, an Australian brand and part of Opella. The range is designed to support children’s immune function, healthy bones and teeth, and general wellbeing.']}, myRole:['Art Direction','Design','Sound design','Game design'],
       blocks:[['hero','cenovis/img/top_hero.png',{pos:'60% 50%'}],['case'],
               ['film','cenovis/case_study/Cenovis%20-%20YUMMO%20Adventures-HD.mp4#t=1','kids/yummo-case-study-poster.jpg','Yummo Adventures case study','',true],
               ['characterDesign'],
-              ['spriteSheet','cenovis/img/wide_2.png'],
+              ['spriteSheet','cenovis/img/sprite-sheet.webp'],
               ['vitaminScene'],
               ['vitaminGerms'],
               ['vitaminStills'],
@@ -1594,9 +1606,9 @@ const SEGS_ALL = [
         {bin:'films', type:'long', layout:'film', badge:'Hyperlapse · 0:55', bg:'#0B1119', reel:{gif:'media/personal/vigeland-reel-tall.gif', avatar:'media/personal/ig-avatar.jpg', handle:'lulokoba', caption:'The Vigeland’s dream …', views:'9,477', likes:'205', comments:'24', shares:'1'}, stats:[["3,000","Photos shot"],["24","Images per second"],["54 s","Film length"]],
           cells:[["media/personal/vig-ph-01-stairs.jpg",2,2,"The Vigeland’s dream · the Monolith above the stairs",1.5,"50% 50%"],["media/personal/vig-ph-02-hair.jpg",1,2,"The Vigeland’s dream · bronze arm raised against the sky",1.5,"50% 50%"],["media/personal/vig-ph-03-child.jpg",1,1,"The Vigeland’s dream · the crying child",1.778,"78% 50%"],["media/personal/vig-ph-04-icicles.jpg",1,1,"The Vigeland’s dream · icicles on bronze hands",1.778,"50% 50%"],["media/personal/vig-ph-05-ring.jpg",2,1,"The Vigeland’s dream · figure inside the ring",1.778,"50% 50%"],["media/personal/vig-ph-06-reach.jpg",2,1,"The Vigeland’s dream · two bronze figures reaching up",1.5,"50% 8%"],["media/personal/vig-ph-10-crown.jpg",1,2,"The Vigeland’s dream · figure carrying a bronze crown of children",1.5,"56% 50%"],["media/personal/vig-ph-08-kneeling.jpg",2,2,"The Vigeland’s dream · kneeling children on the steps, the Monolith in the mist",1.5,"70% 50%"],["media/personal/vig-ph-09-children.jpg",1,1,"The Vigeland’s dream · bronze figure holding children above the snow",1.778,"50% 30%"],["media/personal/vig-ph-07-tree.jpg",1,1,"The Vigeland’s dream · figure under a bronze tree",1.5,"85% 50%"],["media/personal/vig-ph-11-granite.jpg",2,1,"The Vigeland’s dream · granite figure with the Monolith behind",1.5,"30% 30%"],["media/personal/vig-ph-12-arch.jpg",2,1,"The Vigeland’s dream · sculptures framed through an arch",1.5,"50% 40%"]], title:'The Vigeland’s dream', year:'', place:'Oslo, Norway', kind:'Hyperlapse film', dur:'0:55', role:'Shot, edited and graded', poster:'media/personal/vig-00.jpg', prev:'video/personal/vigeland-winter-prev.mp4', src:'video/personal/vigeland-winter.mp4',
           desc:'A winter walk through the Vigeland sculpture park, cut as a hyperlapse: granite figures, the Monolith and the bronze children under shifting snow light.'},
-        {bin:'people', also:['photo-personal'], type:'long', layout:'justified', badge:'7 photos', bg:'#0B1119', title:'TMichael / Norwegian Rain', kind:'Portrait series', place:'', year:'', role:'Photography', poster:'media/people/twins-poster.jpg', photos:['media/people/twins-03.jpg','media/people/twins-04.jpg','media/people/twins-01.jpg','media/people/twins-02.jpg'],
-          rows:[3,2,2],
-          cells:[["media/people/twins-04.jpg","TMichael / Norwegian Rain · two in olive green against the dark wall",0.8],["media/people/twins-03.jpg","TMichael / Norwegian Rain · back to back against pale cladding",0.8],["media/people/twins-07-olive-profile.jpg","TMichael / Norwegian Rain · two profiles in olive green",0.8],["media/people/twins-01.jpg","TMichael / Norwegian Rain · facing each other against the dark wall",1.25],["media/people/twins-02.jpg","TMichael / Norwegian Rain · looking away in olive jackets",1.25],["media/people/twins-05-plaid-walk.jpg","TMichael / Norwegian Rain · walking in plaid tailoring",0.8],["media/people/twins-06-plaid-street.jpg","TMichael / Norwegian Rain · standing in plaid on the street",0.8]],
+        {bin:'people', also:['photo-personal'], type:'long', layout:'justified', badge:'5 photos', bg:'#0B1119', title:'TMichael / Norwegian Rain', kind:'Portrait series', place:'', year:'', role:'Photography', poster:'media/people/twins-poster.jpg', photos:['media/people/twins-03.jpg','media/people/twins-04.jpg','media/people/twins-01.jpg'],
+          rows:[3,2],
+          cells:[["media/people/twins-04.jpg","TMichael / Norwegian Rain · two in olive green against the dark wall",0.8],["media/people/twins-03.jpg","TMichael / Norwegian Rain · back to back against pale cladding",0.8],["media/people/twins-07-olive-profile.jpg","TMichael / Norwegian Rain · two profiles in olive green",0.8],["media/people/twins-01.jpg","TMichael / Norwegian Rain · facing each other against the dark wall",1.25],["media/people/twins-05-plaid-walk.jpg","TMichael / Norwegian Rain · walking in plaid tailoring",0.8]],
           desc:'Twins in olive green, photographed against dark panels and pale cladding.'},
         {bin:'photo-personal', type:'long', layout:'justified', badge:'15 photos', bg:'#0B1119', title:'People photography', kind:'Portraits and people', place:'', year:'', role:'Photography', poster:'media/people/ppl-01-ocean-01.jpg', rows:[1,3,2,1,2,2,1,3],
           cells:[["media/people/ppl-01-ocean-01.jpg","Splash against the shore in a polka-dot coat",1.501],["media/people/ppl-02-dance-leg.jpg","Mid-step on a rock above the fjord",0.667],["media/people/ppl-03-between-rocks.jpg","Between two rocks, arms wide",0.667],["media/people/ppl-05-rock-stride.jpg","A long stride across the rocks",1.5],["media/people/ppl-06-rock-climb.jpg","Climbing the dark slate",1.5],["media/people/ppl-08-rock-reach.jpg","Reaching up from the slate",1.5],["media/people/ppl-12-drone-yoga.jpg","From above: resting on a purple mat",1.25],["media/people/ppl-04-rock-lean.jpg","Leaning out over the water",1.5],["media/people/ppl-10-reeds.jpg","Standing in the reeds by the water",1.5],["media/people/ppl-09-fjord-portrait.jpg","Portrait against the fjord",1.5],["media/people/ppl-13-container-flute.jpg","Playing the flute in a white container",1.501],["media/people/ppl-16-ocean-02.jpg","Waves breaking over the rocks",1.505],["media/people/ppl-15-snow-umbrella.jpg","Red umbrella on a snowy Oslo street",0.667],["media/people/ppl-14-flute-close.jpg","The flutist up close",1.504],["media/people/ppl-15-van.jpg","In the back of the van",1.5]],
@@ -2122,9 +2134,9 @@ function renderVisual(p, next){
         ${lm.length ? `<div class="vx-cols vx-lm">${lm.map(([h, l], i) => `<div><p class="vx-eyebrow mono">${h}</p>${v.myRole && i === lm.length - 1 ? '<h3 class="vx-role-h">My role</h3>' : ''}<ul>${l.concat(v.myRole && i === lm.length - 1 ? v.myRole : []).map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>` : ''}</section>`; },
     list: (img, items, hl, caption, label, flip) => { const panel = `<div class="vx-t vx-panel vx-list" style="background:var(--vm); color:var(--vi)">${lbl(label, tag)}
         <ul>${items.map((d, i) => `<li${i === hl ? ' class="on"' : ''}>${d}</li>`).join('')}</ul><p class="vx-small">${caption}</p></div>`; const art = img === 'char' ? `<div class="vx-t vx-char-tile"><video class="vx-character-art" muted playsinline preload="auto" poster="kids/outline-to-colour-poster.webp" aria-label="Sammy and Sally progress from construction lines to finished colour illustrations"></video></div>` : imgT(img); return flip ? panel + art : art + panel; },
-    characterDesign: () => `<section class="vx-t full vx-character-design"><div class="vx-character-layout">
-      <div class="vx-case-in"><div><h2 class="vx-quote">Meet Sally and Sammy</h2></div>
-        <div class="vx-case-txt"><p>One wrong turn and Sally and Sammy are lost in Yummo World. To find their way home, they set off on four adventures. Each has its own game, where they discover the vitamins hiding in fruit and vegetables and learn how those vitamins help their bodies.</p></div></div>
+    characterDesign: () => `<section class="vx-t full vx-character-design vx-meet" style="background:#4aa8e8 url(cenovis/characters/meet_bg_web.jpg) center bottom/cover no-repeat"><div class="vx-meet-in">
+      <div class="vx-meet-card"><h2 class="vx-quote">Meet Sally and Sammy</h2><p>One wrong turn and Sally and Sammy are lost in Yummo World. To find their way home, they set off on four adventures. Each has its own game, where they discover the vitamins hiding in fruit and vegetables and learn how those vitamins help their bodies.</p></div>
+      <img class="vx-meet-art" src="cenovis/characters/Asset%2030.svg" width="474" height="504" alt="Sammy and Sally, the two kids of Yummo Adventures" loading="lazy">
     </div></section>`,
     tri: (items, label, bg) => `<section class="vx-t full vx-tri" style="background:${bg || 'var(--vd)'}">${lbl(label, tag)}
         <div class="vx-tri-in">${items.map(([y, f]) => `<figure${lbI(f)} role="button" tabindex="0"><img src="${f}" alt="${y}" loading="lazy"><figcaption class="mono">${y}</figcaption></figure>`).join('')}</div></section>`,
@@ -2243,7 +2255,7 @@ if (!v.igEnv) return `<section class="vx-t full vx-ban" style="background:var(--
       <div class="vx-vit-txt"><h2 class="vx-quote" style="color:#D2691E">Vitamin C</h2>
         <div class="vx-case-txt"><p>Vitamin C helps support the body’s immune system. We can’t make it ourselves, so it has to come from food: fruit like oranges and strawberries, and vegetables like broccoli and cauliflower.</p></div></div>
     </section>`,
-    vitaminStills: () => `<section class="vx-t full vx-vstills" style="background:#F5DDB8">
+    vitaminStills: () => `<section class="vx-t full vx-vstills" style="background:#F5DDB8"><h2 class="vx-quote vs-story-h" style="color:#D2691E">The story</h2>
       <figure class="vs-big"><img src="kids/vitamin-c-story-fruit.gif" width="960" height="540" alt="Sally and Sammy react, then Ollie the orange shows his Vitamin C shield" loading="lazy"></figure>
       <figure><img src="kids/vitamin-c-story-1.jpg" width="640" height="360" alt="Sammy and Sally running down the path" loading="lazy"></figure>
       <figure><img src="kids/vitamin-c-story-2.jpg" width="640" height="360" alt="Sally surprised" loading="lazy"></figure>
@@ -2255,12 +2267,12 @@ if (!v.igEnv) return `<section class="vx-t full vx-ban" style="background:var(--
       <figure><img src="kids/vitamin-c-story-8.jpg" width="640" height="360" alt="Ollie the orange with orange and strawberry icons" loading="lazy"></figure>
 
     </section>`,
-    vitaminGerms: () => `<section class="vx-t full vx-vgerms"><div class="vs-germs"><div class="vs-germs-in"><div class="vs-bg" aria-hidden="true"></div>
+    vitaminGerms: () => `<section class="vx-t full vx-vgerms"><div class="vs-germs"><div class="vs-germs-in"><div class="vs-bg" aria-hidden="true"></div><div class="vs-germs-txt"><h2 class="vx-quote vs-germs-h">The cold germs</h2><p>These are the characters of the game: the cold germs, each with its own look and its own way of moving. I illustrated and animated every one of them.</p></div>
           <img class="vg vg-blue" src="cenovis/characters/animations/Blue-germ.svg" width="123" height="155" alt="" aria-hidden="true">
           <img class="vg vg-lime" src="cenovis/characters/animations/Lime-germ.svg" width="137" height="144" alt="" aria-hidden="true">
           <div class="vg vg-cold" role="img" aria-label="A cartoon cold germ, wobbling and about to sneeze"><img src="cenovis/characters/animations/Cold-germ.svg" width="136" height="175" alt="" loading="lazy"></div></div></div></section>`,
-    vitaminGame: () => `<section class="vx-t full vx-vgame" style="background:#F5DDB8"><figure class="vs-game"><video src="cenovis/video/C_game.mp4" poster="kids/vitamin-c-game-poster.jpg" playsinline preload="none" controls aria-label="Super Charge game: Sammy and Sally collect the Vitamin C shield"></video></figure></section>`,
-    spriteSheet: src => `<img class="vx-sprite-sheet" src="${src}" width="3912" height="1781" alt="Yummo Adventures character sprite sheet" loading="lazy">`,
+    vitaminGame: () => `<section class="vx-t full vx-vgame" style="background:#F5DDB8"><h2 class="vx-quote vs-game-h" style="color:#D2691E">The game</h2><figure class="vs-game"><video src="cenovis/video/C_game.mp4" poster="kids/vitamin-c-game-poster.jpg" playsinline preload="none" controls aria-label="Super Charge game: Sammy and Sally collect the Vitamin C shield"></video></figure></section>`,
+    spriteSheet: src => `<img class="vx-sprite-sheet" src="${src}" width="3108" height="1788" alt="Yummo Adventures character sprite sheet" loading="lazy">`,
     quote: (text, sub) => `<section class="vx-t full vx-qt" style="background:var(--vm); color:var(--vi)">${lbl(p.title, tag)}<p class="vx-quote" style="color:var(--vi)">${text}</p>${sub ? `<p class="vx-small">${sub}</p>` : ''}</section>`
   };
   view.innerHTML = `
@@ -2440,15 +2452,16 @@ function parallax(){
     const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     const topH = view.querySelector('.view-bar').offsetHeight, gr = gs.getBoundingClientRect(), tot = Math.max(1, gr.height - (vh - topH));
     const p = Math.max(0, Math.min(1, (topH - gr.top) / tot));
-    const a = ss(.08, .4, p), c = ss(.6, 1, p), pop = Math.pow(c, 2.2), sh = ss(.55, .95, p);
+    const a = ss(.06, .7, p);
+    /* headline and paragraph rise and fade in as the scene scrolls into view (tied to scroll, so it reverses going back up) */
+    const q = Math.max(0, Math.min(1, (vh - gr.top) / (vh * .85))), e1 = ss(.3, .75, q), e2 = ss(.5, .95, q);
+    const th = gs.querySelector('.vs-germs-h'), tp = gs.querySelector('.vs-germs-txt p');
+    th.style.opacity = e1.toFixed(3); th.style.transform = `translateY(${((1 - e1) * 32).toFixed(1)}px)`;
+    tp.style.opacity = e2.toFixed(3); tp.style.transform = `translateY(${((1 - e2) * 26).toFixed(1)}px)`;
     const dx = Math.min(innerWidth * .15, 215);
     const blue = gs.querySelector('.vg-blue'), lime = gs.querySelector('.vg-lime');
-    blue.style.transform = `translateX(${(-dx * a * (1 + .12 * sh)).toFixed(1)}px) scale(${((.5 + .5 * a) * (1 - .38 * sh)).toFixed(3)}) rotate(${(-8 * (1 - a)).toFixed(1)}deg)`; blue.style.opacity = (a * (1 - .2 * sh)).toFixed(3);
-    lime.style.transform = `translateX(${(dx * .8 * a * (1 + .12 * sh)).toFixed(1)}px) scale(${((.5 + .5 * a) * (1 - .38 * sh)).toFixed(3)}) rotate(${(8 * (1 - a)).toFixed(1)}deg)`; lime.style.opacity = (a * (1 - .2 * sh)).toFixed(3);
-    gs.querySelector('.vs-bg').style.filter = sh > .01 ? `blur(${(16 * sh).toFixed(1)}px)` : '';
-    cold.style.transform = `scale(${(1 + 1.15 * pop).toFixed(3)})`;
-    const sv = gs._svg;
-    if (sv && sv.pauseAnimations) { if (p > .55) { if (!gs._paused) { sv.pauseAnimations(); gs._paused = 1; } sv.setCurrentTime(1.1 + 2.2 * c); } else if (gs._paused) { sv.unpauseAnimations(); gs._paused = 0; } }
+    blue.style.transform = `translateX(${(-dx * a).toFixed(1)}px) scale(${(.5 + .5 * a).toFixed(3)}) rotate(${(-8 * (1 - a)).toFixed(1)}deg)`; blue.style.opacity = a.toFixed(3);
+    lime.style.transform = `translateX(${(dx * .8 * a).toFixed(1)}px) scale(${(.5 + .5 * a).toFixed(3)}) rotate(${(8 * (1 - a)).toFixed(1)}deg)`; lime.style.opacity = a.toFixed(3);
   }
   view.querySelectorAll('.vx-tri figure').forEach((f, i) => { const r = f.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return;
     const k = (r.top + r.height / 2 - vh / 2) / vh; f.style.translate = `0 ${(k * (i - 1) * -36).toFixed(1)}px`; });
